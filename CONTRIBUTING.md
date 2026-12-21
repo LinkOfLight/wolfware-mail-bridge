@@ -2,7 +2,7 @@
 
 ¡Gracias por tu interés en mejorar **WolfWare Mail Bridge**! Los **Issues** (reportes de errores, compatibilidad con proveedores de correo, sugerencias de mejora o nuevas funcionalidades) y los **Pull Requests** de la comunidad son muy bienvenidos.
 
-> Antes de empezar, te recomendamos leer la guía técnica [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) para conocer la estructura de proyectos, invariantes de seguridad y comandos de compilación.
+> Antes de empezar, te recomendamos leer la guía técnica [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (y el contexto estructurado en [`.ai/context.md`](./.ai/context.md) / [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) si trabajas con asistentes de código) para conocer la estructura de proyectos, invariantes de seguridad y comandos de compilación.
 
 ---
 
