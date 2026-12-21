@@ -53,7 +53,7 @@ jobs:
           $exit = $LASTEXITCODE
           $joined = ($out | ForEach-Object { $_.ToString() }) -join "`n"
           Write-Host $joined
-          if ($exit -ne 0) { exit$exit }
+          if ($exit -ne 0) { exit $exit }
           if ($joined -match 'Skipped:\s*([1-9]\d*)') {
             Write-Host "::error::Pruebas omitidas detectadas (Skipped=$($Matches[1]))."
             exit 1
@@ -62,11 +62,13 @@ jobs:
       - name: Audit NuGet Vulnerabilities & Deprecations
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'$vuln = dotnet list WolfWare.MailBridge.sln package --vulnerable --include-transitive 2>&1 | Out-String
+          $ErrorActionPreference = 'Stop'
+          $vuln = dotnet list WolfWare.MailBridge.sln package --vulnerable --include-transitive 2>&1 | Out-String
           Write-Host $vuln
-          if ($LASTEXITCODE -ne 0 -or $vuln -match 'has the following vulnerable packages') { exit 1 }$depr = dotnet list WolfWare.MailBridge.sln package --deprecated 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $vuln -match 'has the following vulnerable packages') { exit 1 }
+          $depr = dotnet list WolfWare.MailBridge.sln package --deprecated 2>&1 | Out-String
           Write-Host $depr
-          if ($LASTEXITCODE -ne 0 -or$depr -match 'has the following deprecated packages') { exit 1 }
+          if ($LASTEXITCODE -ne 0 -or $depr -match 'has the following deprecated packages') { exit 1 }
 
   package:
     name: Package MSIX & Portable ZIP (${{ matrix.rid }})
@@ -121,7 +123,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $raw = if ($env:GITHUB_REF_VAL.StartsWith("refs/tags/v")) {
             $env:GITHUB_REF_NAME_VAL.TrimStart('v')
-          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_RELEASE_VERSION)) {$env:INPUT_RELEASE_VERSION.TrimStart('v')
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_RELEASE_VERSION)) {
+            $env:INPUT_RELEASE_VERSION.TrimStart('v')
           } else {
             "0.1.0"
           }
@@ -130,7 +133,9 @@ jobs:
             Write-Host "::error::Versión SemVer inválida: $raw"
             exit 1
           }
-          $cleanSemVer = ($raw -split '-')[0]$parts = $cleanSemVer.Split('.')$msixVersion = "$($parts[0]).$($parts[1]).$($parts[2]).0"
+          $cleanSemVer = ($raw -split '-')[0]
+          $parts = $cleanSemVer.Split('.')
+          $msixVersion = "$($parts[0]).$($parts[1]).$($parts[2]).0"
           $isPrerelease = ($raw -match '-').ToString().ToLowerInvariant()
 
           $hasAzure = (-not [string]::IsNullOrWhiteSpace($env:AZURE_CLIENT_ID)) `
@@ -141,8 +146,9 @@ jobs:
             -and (-not [string]::IsNullOrWhiteSpace($env:AZURE_SIGNING_CERT_PROFILE)) `
             -and (-not [string]::IsNullOrWhiteSpace($env:AZURE_SIGNING_PUBLISHER))
 
-          $hasPfx = -not [string]::IsNullOrWhiteSpace($env:MSIX_CERT_BASE64)$signingMode = if ($hasAzure) { 'azure' } elseif ($hasPfx) { 'pfx' } else { 'unsigned' }
-          Write-Host "Release SemVer=$raw \vert{} MSIX=$msixVersion | Prerelease=$isPrerelease \vert{} SigningMode=$signingMode"
+          $hasPfx = -not [string]::IsNullOrWhiteSpace($env:MSIX_CERT_BASE64)
+          $signingMode = if ($hasAzure) { 'azure' } elseif ($hasPfx) { 'pfx' } else { 'unsigned' }
+          Write-Host "Release SemVer=$raw | MSIX=$msixVersion | Prerelease=$isPrerelease | SigningMode=$signingMode"
 
           echo "semver=$raw" >> $env:GITHUB_OUTPUT
           echo "msix=$msixVersion" >> $env:GITHUB_OUTPUT
@@ -154,15 +160,16 @@ jobs:
         env:
           MSIX_VER: ${{ steps.ver.outputs.msix }}
         run: |
-          $ErrorActionPreference = 'Stop'$manifestPath = "src/WolfWare.MailBridge.App/Package.appxmanifest"
-          [xml]$xml = Get-Content -LiteralPath$manifestPath -Raw
-          $xml.Package.Identity.Version =$env:MSIX_VER
-          $xml.Save((Resolve-Path$manifestPath).Path)
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = "src/WolfWare.MailBridge.App/Package.appxmanifest"
+          [xml]$xml = Get-Content -LiteralPath $manifestPath -Raw
+          $xml.Package.Identity.Version = $env:MSIX_VER
+          $xml.Save((Resolve-Path $manifestPath).Path)
 
           $win32ManifestPath = "src/WolfWare.MailBridge.App/app.manifest"
-          [xml]$win32Xml = Get-Content -LiteralPath$win32ManifestPath -Raw
-          $win32Xml.assembly.assemblyIdentity.version =$env:MSIX_VER
-          $win32Xml.Save((Resolve-Path$win32ManifestPath).Path)
+          [xml]$win32Xml = Get-Content -LiteralPath $win32ManifestPath -Raw
+          $win32Xml.assembly.assemblyIdentity.version = $env:MSIX_VER
+          $win32Xml.Save((Resolve-Path $win32ManifestPath).Path)
 
       - name: Publish Self-Contained MCP Server (${{ matrix.rid }})
         shell: pwsh
@@ -171,8 +178,8 @@ jobs:
           MSIX_VER: ${{ steps.ver.outputs.msix }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference =$true
-          $mcpFull = Join-Path$PWD "dist\mcp-full\${{ matrix.rid }}"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $mcpFull = Join-Path $PWD "dist\mcp-full\${{ matrix.rid }}"
           New-Item -ItemType Directory -Force -Path $mcpFull | Out-Null
           dotnet publish src/WolfWare.MailBridge.McpServer/WolfWare.MailBridge.McpServer.csproj `
             -c Release -r ${{ matrix.rid }} --self-contained true `
@@ -193,15 +200,15 @@ jobs:
           MSIX_CERT_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $mcpFull = Join-Path$PWD "dist\mcp-full\${{ matrix.rid }}"
-          $mcpDelta = Join-Path$PWD "dist\mcp-delta\${{ matrix.rid }}"
+          $mcpFull = Join-Path $PWD "dist\mcp-full\${{ matrix.rid }}"
+          $mcpDelta = Join-Path $PWD "dist\mcp-delta\${{ matrix.rid }}"
           $msixDir = (Join-Path $PWD "dist\msix-${{ matrix.rid }}") + "\"
-          $msixOutDir = Join-Path$PWD "dist\out-msix"
-          New-Item -ItemType Directory -Force -Path $msixDir,$msixOutDir | Out-Null
+          $msixOutDir = Join-Path $PWD "dist\out-msix"
+          New-Item -ItemType Directory -Force -Path $msixDir, $msixOutDir | Out-Null
 
           $manifestPath = (Resolve-Path "src/WolfWare.MailBridge.App/Package.appxmanifest").Path
-          $isTagRelease =$env:GITHUB_REF_VAL.StartsWith("refs/tags/v")
-          $pfxPath = Join-Path$env:RUNNER_TEMP "wolfware-signing.pfx"
+          $isTagRelease = $env:GITHUB_REF_VAL.StartsWith("refs/tags/v")
+          $pfxPath = Join-Path $env:RUNNER_TEMP "wolfware-signing.pfx"
 
           # 1. Compilar App base self-contained para deduplicar el runtime .NET 11 del McpServer
           & dotnet build src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
@@ -209,11 +216,11 @@ jobs:
             -p:Version=$env:PKG_SEMVER -p:AssemblyVersion=$env:MSIX_VER -p:FileVersion=$env:MSIX_VER `
             -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
             -p:GenerateAppxPackageOnBuild=false
-          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $appBinDir = Join-Path$PWD "src\WolfWare.MailBridge.App\bin\${{ matrix.arch }}\Release\net11.0-windows10.0.26100.0\${{ matrix.rid }}"
-          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $appBinDir -OutputDeltaDir$mcpDelta
-          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
+          $appBinDir = Join-Path $PWD "src\WolfWare.MailBridge.App\bin\${{ matrix.arch }}\Release\net11.0-windows10.0.26100.0\${{ matrix.rid }}"
+          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $appBinDir -OutputDeltaDir $mcpDelta
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $buildArgs = @(
             'build', 'src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj',
@@ -234,5 +241,321 @@ jobs:
           )
 
           if ($env:SIGNING_MODE -eq 'azure') {
-            [xml]$xml = Get-Content -LiteralPath $manifestPath -Raw$xml.Package.Identity.Publisher = $env:AZURE_SIGNING_PUBLISHER.Trim()$xml.Save($manifestPath)$buildArgs += '-p:AppxPackageSigningEnabled=false'
-          } elseif ($env:SIGNING_MODE -eq 'pfx') { [IO.File]::WriteAllBytes($
+            [xml]$xml = Get-Content -LiteralPath $manifestPath -Raw
+            $xml.Package.Identity.Publisher = $env:AZURE_SIGNING_PUBLISHER.Trim()
+            $xml.Save($manifestPath)
+            $buildArgs += '-p:AppxPackageSigningEnabled=false'
+          } elseif ($env:SIGNING_MODE -eq 'pfx') {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:MSIX_CERT_BASE64))
+            $cert = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]::LoadPkcs12FromFile($pfxPath, $env:MSIX_CERT_PASSWORD)
+            try {
+              [xml]$xml = Get-Content -LiteralPath $manifestPath -Raw
+              $xml.Package.Identity.Publisher = $cert.Subject
+              $xml.Save($manifestPath)
+            }
+            finally {
+              $cert.Dispose()
+            }
+
+            $buildArgs += '-p:AppxPackageSigningEnabled=true'
+            $buildArgs += "-p:PackageCertificateKeyFile=$pfxPath"
+            $buildArgs += '-p:AppxPackageSigningTimestampDigestAlgorithm=SHA256'
+            $buildArgs += '-p:AppxPackageSigningTimestampServerUrl=http://timestamp.digicert.com'
+            if (-not [string]::IsNullOrWhiteSpace($env:MSIX_CERT_PASSWORD)) {
+              $env:PackageCertificatePassword = $env:MSIX_CERT_PASSWORD
+            }
+          } else {
+            [xml]$xml = Get-Content -LiteralPath $manifestPath -Raw
+            if ($xml.Package.Identity.Publisher -notmatch 'OID\.2\.25\.311729368913984317654407730594956997722=1') {
+              $xml.Package.Identity.Publisher = "$($xml.Package.Identity.Publisher), OID.2.25.311729368913984317654407730594956997722=1"
+              $xml.Save($manifestPath)
+            }
+            $buildArgs += '-p:AppxPackageSigningEnabled=false'
+          }
+
+          try {
+            & dotnet @buildArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          finally {
+            Remove-Item Env:\PackageCertificatePassword -ErrorAction SilentlyContinue
+            if (Test-Path $pfxPath) { Remove-Item -Force $pfxPath }
+          }
+
+          $msixFile = Get-ChildItem -Path $msixDir -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msixFile) {
+            Write-Host "::error::No se encontró el paquete .msix generado."
+            exit 1
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msixFile.FullName)
+          try {
+            $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+            foreach ($required in @(
+              'WolfWare.MailBridge.App.exe',
+              'WolfWare.MailBridge.McpServer.exe',
+              'WolfWare.MailBridge.McpServer.runtimeconfig.json',
+              'Assets/AppIcon.ico',
+              'es/WolfWare.MailBridge.Core.resources.dll',
+              'LICENSE',
+              'NOTICE',
+              'AppxManifest.xml'
+            )) {
+              if (-not ($entries -contains $required)) {
+                Write-Host "::error::Falta archivo crítico dentro del paquete MSIX: $required"
+                exit 1
+              }
+            }
+
+            $pdbs = @($entries | Where-Object { $_ -match '\.pdb$' })
+            if ($pdbs.Count -gt 0) {
+              Write-Host "::error::Se detectaron símbolos .pdb dentro del paquete MSIX: $($pdbs -join ', ')"
+              exit 1
+            }
+          }
+          finally {
+            $zip.Dispose()
+          }
+
+          if ($env:SIGNING_MODE -in @('azure', 'pfx')) {
+            $targetMsix = Join-Path $msixOutDir "WolfWare-Mail-Bridge-$env:PKG_SEMVER-${{ matrix.rid }}.msix"
+            Copy-Item -LiteralPath $msixFile.FullName -Destination $targetMsix -Force
+            echo "has_msix=true" >> $env:GITHUB_OUTPUT
+          } elseif (-not $isTagRelease) {
+            $targetMsix = Join-Path $msixOutDir "WolfWare-Mail-Bridge-$env:PKG_SEMVER-${{ matrix.rid }}-unsigned-dev.msix"
+            Copy-Item -LiteralPath $msixFile.FullName -Destination $targetMsix -Force
+            echo "has_msix=true" >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Host "Firma MSIX no configurada en release pública: se omite .msix sin firmar (fail-closed) y se publica ZIP Portable."
+            echo "has_msix=false" >> $env:GITHUB_OUTPUT
+          }
+          $msixMb = [math]::Round($msixFile.Length / 1MB, 2)
+          Write-Host "MSIX ${{ matrix.rid }} tamaño final: $msixMb MB"
+          "MSIX_MB=$msixMb" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Stage Shared-Runtime Portable Build (${{ matrix.rid }})
+        shell: pwsh
+        env:
+          PKG_SEMVER: ${{ steps.ver.outputs.semver }}
+          MSIX_VER: ${{ steps.ver.outputs.msix }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $mcpFull = Join-Path $PWD "dist\mcp-full\${{ matrix.rid }}"
+          $mcpPortableDelta = Join-Path $PWD "dist\mcp-portable-delta\${{ matrix.rid }}"
+          $portableStage = Join-Path $PWD "dist\portable-${{ matrix.rid }}"
+
+          # Limpiar obj/ y bin/ para evitar contaminación de caché MSBuild desde la compilación MSIX previa
+          Remove-Item -Recurse -Force "src\WolfWare.MailBridge.App\obj", "src\WolfWare.MailBridge.App\bin" -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $portableStage | Out-Null
+
+          dotnet publish src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
+            -c Release -p:Platform=${{ matrix.arch }} -r ${{ matrix.rid }} --self-contained true `
+            -p:WindowsPackageType=None `
+            -p:Version=$env:PKG_SEMVER -p:AssemblyVersion=$env:MSIX_VER -p:FileVersion=$env:MSIX_VER `
+            -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
+            -o $portableStage
+
+          # Inyectar solo los archivos únicos de McpServer compartiendo el runtime .NET 11 de la App
+          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta
+          Copy-Item -Path "$mcpPortableDelta\*" -Destination $portableStage -Recurse -Force
+
+          # Purgar carpetas de idiomas nativos no usados (conservar únicamente en/en-US y es/es-ES)
+          $keepCultures = @('en', 'en-us', 'es', 'es-es')
+          Get-ChildItem -LiteralPath $portableStage -Directory | ForEach-Object {
+            $name = $_.Name.ToLowerInvariant()
+            if ($name -match '^[a-z]{2,3}(-[a-z0-9]{2,8}){1,2}$' -and -not ($keepCultures -contains $name)) {
+              Remove-Item -LiteralPath $_.FullName -Recurse -Force
+            }
+          }
+
+          Copy-Item LICENSE, NOTICE, CHANGELOG.md -Destination $portableStage -Force
+          New-Item -ItemType Directory -Force -Path (Join-Path $portableStage "docs") | Out-Null
+          Copy-Item docs/GUIA_USUARIO.md, docs/USER_GUIDE.md -Destination (Join-Path $portableStage "docs") -Force
+
+          foreach ($required in @(
+            'WolfWare.MailBridge.App.exe',
+            'WolfWare.MailBridge.McpServer.exe',
+            'WolfWare.MailBridge.McpServer.runtimeconfig.json',
+            'Assets\AppIcon.ico',
+            'es\WolfWare.MailBridge.Core.resources.dll',
+            'LICENSE',
+            'NOTICE'
+          )) {
+            if (-not (Test-Path (Join-Path $portableStage $required))) {
+              Write-Host "::error::Falta archivo crítico en la publicación Portable: $required"
+              exit 1
+            }
+          }
+
+          $pdbs = @(Get-ChildItem -Path $portableStage -Recurse -Filter *.pdb)
+          if ($pdbs.Count -gt 0) {
+            Write-Host "::error::Se detectaron símbolos .pdb en la publicación Portable: $($pdbs.Name -join ', ')"
+            exit 1
+          }
+
+          & .\scripts\Verify-PeArchitecture.ps1 -FilePath (Join-Path $portableStage 'WolfWare.MailBridge.App.exe') -ExpectedRid '${{ matrix.rid }}'
+          & .\scripts\Verify-PeArchitecture.ps1 -FilePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe') -ExpectedRid '${{ matrix.rid }}'
+
+          if ('${{ matrix.rid }}' -eq 'win-x64') {
+            & .\scripts\Test-McpSmoke.ps1 -ExePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe')
+          }
+
+      - name: Authenticate to Azure via OIDC (Artifact Signing)
+        if: steps.ver.outputs.signing_mode == 'azure'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign MSIX & Executables with Microsoft Artifact Signing
+        if: steps.ver.outputs.signing_mode == 'azure'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_CERT_PROFILE }}
+          files: |-
+            ${{ github.workspace }}\dist\out-msix\WolfWare-Mail-Bridge-${{ steps.ver.outputs.semver }}-${{ matrix.rid }}.msix
+            ${{ github.workspace }}\dist\portable-${{ matrix.rid }}\WolfWare.MailBridge.App.exe
+            ${{ github.workspace }}\dist\portable-${{ matrix.rid }}\WolfWare.MailBridge.McpServer.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: 'WolfWare Mail Bridge'
+          description-url: 'https://www.wolfware.pro'
+
+      - name: Verify Authenticode Signatures (Fail-Closed)
+        if: steps.ver.outputs.signing_mode == 'azure'
+        shell: pwsh
+        env:
+          PKG_SEMVER: ${{ steps.ver.outputs.semver }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $targets = @(
+            (Join-Path $PWD "dist\out-msix\WolfWare-Mail-Bridge-$env:PKG_SEMVER-${{ matrix.rid }}.msix"),
+            (Join-Path $PWD "dist\portable-${{ matrix.rid }}\WolfWare.MailBridge.App.exe"),
+            (Join-Path $PWD "dist\portable-${{ matrix.rid }}\WolfWare.MailBridge.McpServer.exe")
+          )
+          foreach ($file in $targets) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $file
+            Write-Host "Signature check [$file]: Status=$($sig.Status) Subject=$($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') {
+              Write-Host "::error::Firma digital inválida en $file (Status=$($sig.Status), $($sig.StatusMessage))."
+              exit 1
+            }
+          }
+
+      - name: Package Self-Contained Portable ZIP (${{ matrix.rid }})
+        shell: pwsh
+        env:
+          PKG_SEMVER: ${{ steps.ver.outputs.semver }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $portableStage = Join-Path $PWD "dist\portable-${{ matrix.rid }}"
+          $portableOutDir = Join-Path $PWD "dist\out-portable"
+          New-Item -ItemType Directory -Force -Path $portableOutDir | Out-Null
+
+          $targetZip = Join-Path $portableOutDir "WolfWare-Mail-Bridge-$env:PKG_SEMVER-${{ matrix.rid }}-portable.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (Test-Path -LiteralPath $targetZip) { Remove-Item -LiteralPath $targetZip -Force }
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            $portableStage,
+            $targetZip,
+            [System.IO.Compression.CompressionLevel]::SmallestSize,
+            $false)
+          $zipMb = [math]::Round((Get-Item $targetZip).Length / 1MB, 2)
+          Write-Host "Portable ZIP ${{ matrix.rid }} tamaño final (SmallestSize): $zipMb MB"
+          @(
+            ('### Package Sizes — `{0}`' -f '${{ matrix.rid }}')
+            '| Artifact | Size (MB) |'
+            '| :--- | ---: |'
+            ('| MSIX (`{0}-msix`) | **{1} MB** |' -f '${{ matrix.artifact_prefix }}', $env:MSIX_MB)
+            ('| Portable ZIP (`{0}-portable`) | **{1} MB** |' -f '${{ matrix.artifact_prefix }}', $zipMb)
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Generate SHA-256 Checksums (Pure LF) & Collect Attestation Subjects
+        id: artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $subjects = @()
+          foreach ($dir in @('dist/out-msix', 'dist/out-portable')) {
+            if (-not (Test-Path $dir)) { continue }
+            Get-ChildItem -Path $dir -File | Sort-Object Name | ForEach-Object {
+              $subjects += "$dir/$($_.Name)"
+              $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+              [System.IO.File]::WriteAllText("$($_.FullName).sha256", "$hash  $($_.Name)`n", [System.Text.Encoding]::ASCII)
+            }
+          }
+          "subjects<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          ($subjects -join "`n") | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Generate Artifact Provenance Attestations
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.artifacts.outputs.subjects }}
+
+      - name: Upload MSIX Artifact (${{ matrix.rid }})
+        if: steps.msix.outputs.has_msix == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact_prefix }}-msix
+          path: dist/out-msix/*
+
+      - name: Upload Portable ZIP Artifact (${{ matrix.rid }})
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact_prefix }}-portable
+          path: dist/out-portable/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download All Architecture Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist/all-release-files
+
+      - name: Build Combined SHA256SUMS.txt (Pure LF)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lines = Get-ChildItem -Path dist/all-release-files -Filter *.sha256 | Sort-Object Name | ForEach-Object {
+            (Get-Content -LiteralPath $_.FullName -Raw).TrimEnd("`r", "`n")
+          }
+          $combined = ($lines -join "`n") + "`n"
+          [System.IO.File]::WriteAllText((Join-Path $PWD "dist/all-release-files/SHA256SUMS.txt"), $combined, [System.Text.Encoding]::ASCII)
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/all-release-files/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          body: |
+            ## WolfWare Mail Bridge ${{ github.ref_name }}
+
+            ### Español (Instalación recomendada en Windows 11)
+            - **Paquete MSIX firmado (recomendado — desinstalación 100 % limpia sin dejar rastro):** firmado con Microsoft Artifact Signing (`*-win-x64.msix` para PC estándar / `*-win-arm64.msix` para Surface o Copilot+ ARM64). Incluye la app WinUI 3, el servidor MCP (`WolfWare.MailBridge.McpServer.exe`), autoarranque silencioso y soporte bilingüe automático (ES / EN).
+            - **ZIP Portable:** descarga `*-win-x64-portable.zip` o `*-win-arm64-portable.zip` para ejecutar sin instalar MSIX ni .NET.
+            - Consulta la guía visual completa en [`docs/GUIA_USUARIO.md`](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/GUIA_USUARIO.md).
+
+            ### English (Recommended Windows 11 Installation)
+            - **Signed MSIX Package (recommended — 100% clean uninstall with zero leftover files):** signed with Microsoft Artifact Signing (`*-win-x64.msix` / `*-win-arm64.msix`). Bundles the native WinUI 3 app, MCP server (`WolfWare.MailBridge.McpServer.exe`), silent Windows tray startup, and automatic Spanish/English detection.
+            - **Portable ZIP:** download `*-win-x64-portable.zip` (standard PC) or `*-win-arm64-portable.zip` (ARM64 PC) to run with zero prerequisites.
+            - Read the full visual user guide in [`docs/USER_GUIDE.md`](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/USER_GUIDE.md).
+
+            Todos los binarios incluyen sumas `.sha256` (LF estándar) y attestations verificables (`actions/attest@v4`).
