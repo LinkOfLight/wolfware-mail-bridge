@@ -1,0 +1,46 @@
+name: WolfWare Dependabot Auto-Merge
+
+on:
+  pull_request_target:
+    branches: ["main", "master", "develop"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependabot-automerge:
+    name: Auto-Merge Verified Minor & Patch Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Guarda estricta obligatoria bajo pull_request_target (NUNCA ejecutar actions/checkout aquí)
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fetch Dependabot Metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Enable Auto-Merge (SemVer Minor & Patch Only)
+        if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: |
+          gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require Manual Review on Major Updates
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        run: |
+          {
+            echo "### Actualización Mayor Detectada (\`semver-major\`)"
+            echo "- Auto-merge omitido por seguridad (Regla 13 WolfWare)."
+            echo "- Revisar changelog upstream y compatibilidad antes de fusionar."
+          } >> "$GITHUB_STEP_SUMMARY"

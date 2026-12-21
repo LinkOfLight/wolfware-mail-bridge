@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+  x:Class="WolfWare.MailBridge.App.Views.PermissionsActivityPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+  xmlns:vm="using:WolfWare.MailBridge.App.ViewModels"
+  Loaded="OnPageLoaded"
+  Unloaded="OnPageUnloaded">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16" MaxWidth="1040" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{x:Bind Text.PermPageTitle, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock
+          Text="{x:Bind Text.PermPageSubtitle, Mode=OneWay}"
+          Style="{StaticResource BodyTextBlockStyle}"
+          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+          TextWrapping="Wrap" />
+      </StackPanel>
+
+      <InfoBar
+        IsOpen="{x:Bind ViewModel.IsStatusOpen, Mode=TwoWay}"
+        Severity="{x:Bind ViewModel.StatusSeverity, Mode=OneWay}"
+        Title="{x:Bind ViewModel.StatusTitle, Mode=OneWay}"
+        Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" />
+
+      <!-- Idioma, inicio automático y bandeja del sistema -->
+      <TextBlock Text="{x:Bind Text.PermPageWindowsSection, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageLanguageHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageLanguageDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xF2B7;" />
+        </controls:SettingsCard.HeaderIcon>
+        <ComboBox
+          x:Name="LanguageCombo"
+          MinWidth="280"
+          SelectedIndex="{x:Bind ViewModel.SelectedLanguageIndex, Mode=OneWay}"
+          SelectionChanged="OnLanguageSelectionChanged"
+          AutomationProperties.Name="{x:Bind Text.PermPageLanguageHeader, Mode=OneWay}">
+          <ComboBoxItem Content="{x:Bind Text.PermPageLanguageAuto, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageLanguageEs, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageLanguageEn, Mode=OneWay}" />
+        </ComboBox>
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageBackdropHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageBackdropDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE790;" />
+        </controls:SettingsCard.HeaderIcon>
+        <ComboBox
+          x:Name="BackdropCombo"
+          MinWidth="280"
+          SelectedIndex="{x:Bind ViewModel.SelectedBackdropIndex, Mode=OneWay}"
+          SelectionChanged="OnAppearanceSelectionChanged"
+          AutomationProperties.Name="{x:Bind Text.PermPageBackdropHeader, Mode=OneWay}">
+          <ComboBoxItem Content="{x:Bind Text.PermPageBackdropMicaAlt, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageBackdropMica, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageBackdropAcrylic, Mode=OneWay}" />
+        </ComboBox>
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageThemeHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageThemeDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE706;" />
+        </controls:SettingsCard.HeaderIcon>
+        <ComboBox
+          x:Name="ThemeCombo"
+          MinWidth="280"
+          SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=OneWay}"
+          SelectionChanged="OnAppearanceSelectionChanged"
+          AutomationProperties.Name="{x:Bind Text.PermPageThemeHeader, Mode=OneWay}">
+          <ComboBoxItem Content="{x:Bind Text.PermPageThemeSystem, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageThemeLight, Mode=OneWay}" />
+          <ComboBoxItem Content="{x:Bind Text.PermPageThemeDark, Mode=OneWay}" />
+        </ComboBox>
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageStartupHeader, Mode=OneWay}"
+        Description="{x:Bind ViewModel.StartupTaskDescription, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE7E8;" />
+        </controls:SettingsCard.HeaderIcon>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button
+            Content="{x:Bind Text.PermPageStartupOpenSettings, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.StartupSettingsButtonVisibility, Mode=OneWay}"
+            Click="OnOpenStartupSettingsClick" />
+          <ToggleSwitch
+            x:Name="StartupToggle"
+            OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
+            OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
+            IsEnabled="{x:Bind ViewModel.CanToggleStartupDirectly, Mode=OneWay}"
+            IsOn="{x:Bind ViewModel.StartupTaskIsEnabled, Mode=OneWay}"
+            Toggled="OnStartupToggleChanged"
+            AutomationProperties.Name="{x:Bind Text.PermPageStartupHeader, Mode=OneWay}" />
+        </StackPanel>
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageTrayHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageTrayDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE7F4;" />
+        </controls:SettingsCard.HeaderIcon>
+        <ToggleSwitch
+          x:Name="TrayToggle"
+          OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
+          OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
+          IsOn="{x:Bind ViewModel.MinimizeToTrayOnClose, Mode=OneWay}"
+          Toggled="OnTrayToggleChanged"
+          AutomationProperties.Name="{x:Bind Text.PermPageTrayHeader, Mode=OneWay}" />
+      </controls:SettingsCard>
+
+      <!-- Permisos por cuenta -->
+      <TextBlock Text="{x:Bind Text.PermPageAccountsSection, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
+
+      <controls:SettingsCard
+        Visibility="{x:Bind ViewModel.HasNoAccounts, Mode=OneWay}"
+        Header="{x:Bind Text.PermPageNoAccountsHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageNoAccountsDesc, Mode=OneWay}" />
+
+      <ItemsRepeater ItemsSource="{x:Bind ViewModel.AccountPermissions, Mode=OneWay}">
+        <ItemsRepeater.Layout>
+          <StackLayout Spacing="8" />
+        </ItemsRepeater.Layout>
+
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccountPermissionItem">
+            <controls:SettingsExpander
+              IsExpanded="True"
+              Header="{x:Bind Title}"
+              Description="{x:Bind Text.PermPageAccountCardDesc, Mode=OneWay}">
+              <controls:SettingsExpander.HeaderIcon>
+                <FontIcon Glyph="&#xEA18;" />
+              </controls:SettingsExpander.HeaderIcon>
+
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                  Content="{x:Bind Text.PermPageAutonomousBtn, Mode=OneWay}"
+                  Tag="{x:Bind}"
+                  Click="OnActivateAutonomousModeClick"
+                  ToolTipService.ToolTip="{x:Bind Text.PermPageAutonomousTip, Mode=OneWay}" />
+                <Button
+                  Content="{x:Bind Text.PermPageSaveBtn, Mode=OneWay}"
+                  Style="{StaticResource BrandPrimaryButtonStyle}"
+                  Tag="{x:Bind}"
+                  Click="OnSavePermissionsClick" />
+              </StackPanel>
+
+              <controls:SettingsExpander.Items>
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageLevelHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageLevelDesc, Mode=OneWay}">
+                  <ComboBox
+                    MinWidth="300"
+                    SelectedIndex="{x:Bind PermissionIndex, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageLevelHeader, Mode=OneWay}">
+                    <ComboBoxItem Content="{x:Bind Text.PermPageLevel0, Mode=OneWay}" />
+                    <ComboBoxItem Content="{x:Bind Text.PermPageLevel1, Mode=OneWay}" />
+                    <ComboBoxItem Content="{x:Bind Text.PermPageLevel2, Mode=OneWay}" />
+                  </ComboBox>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageConfirmHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageConfirmDesc, Mode=OneWay}">
+                  <ToggleSwitch
+                    OnContent="{x:Bind Text.PermPageProtected, Mode=OneWay}"
+                    OffContent="{x:Bind Text.PermPageDirect, Mode=OneWay}"
+                    IsOn="{x:Bind RequireConfirmation, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageConfirmHeader, Mode=OneWay}" />
+                </controls:SettingsCard>
+              </controls:SettingsExpander.Items>
+            </controls:SettingsExpander>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+
+      <!-- Historial de actividad -->
+      <Grid ColumnSpacing="8" Margin="0,8,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock
+          Grid.Column="0"
+          Text="{x:Bind Text.PermPageActivitySection, Mode=OneWay}"
+          Style="{StaticResource SubtitleTextBlockStyle}"
+          VerticalAlignment="Center" />
+
+        <Button Grid.Column="1" Content="{x:Bind Text.MailboxRefresh, Mode=OneWay}" Click="OnRefreshActivityClick" />
+        <Button Grid.Column="2" Content="{x:Bind Text.PermPageClearHistory, Mode=OneWay}" Click="OnClearActivityClick" />
+      </Grid>
+
+      <controls:SettingsCard
+        Visibility="{x:Bind ViewModel.HasNoActivities, Mode=OneWay}"
+        Header="{x:Bind Text.PermPageNoActivityHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageNoActivityDesc, Mode=OneWay}" />
+
+      <ItemsRepeater ItemsSource="{x:Bind ViewModel.Activities, Mode=OneWay}">
+        <ItemsRepeater.Layout>
+          <StackLayout Spacing="6" />
+        </ItemsRepeater.Layout>
+
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:ActivityDisplayItem">
+            <controls:SettingsCard
+              Header="{x:Bind Summary}"
+              Description="{x:Bind SourceAndAccount}">
+              <StackPanel HorizontalAlignment="Right" Spacing="2">
+                <TextBlock Text="{x:Bind StatusLabel}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Text="{x:Bind TimeLabel}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+              </StackPanel>
+            </controls:SettingsCard>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

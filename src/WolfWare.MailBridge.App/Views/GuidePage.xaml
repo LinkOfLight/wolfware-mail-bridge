@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+  x:Class="WolfWare.MailBridge.App.Views.GuidePage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+  Unloaded="OnPageUnloaded">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Stretch">
+      <!-- Cabecera -->
+      <StackPanel Spacing="4">
+        <TextBlock Text="{x:Bind Text.GuideTitle, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock
+          Text="{x:Bind Text.GuideSubtitle, Mode=OneWay}"
+          Style="{StaticResource BodyTextBlockStyle}"
+          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+          TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Diagrama visual nativo Fluent Design 2 -->
+      <TextBlock Text="{x:Bind Text.GuideDiagramTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+      <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border
+          Grid.Column="0"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="16">
+          <StackPanel Spacing="8">
+            <FontIcon Glyph="&#xE71B;" FontSize="24" Foreground="{ThemeResource BrandAccentBrush}" HorizontalAlignment="Left" />
+            <TextBlock Text="{x:Bind Text.GuideNode1Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Text.GuideNode1Desc, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <FontIcon Grid.Column="1" Glyph="&#xE8AB;" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource BrandAccentBrush}" />
+
+        <Border
+          Grid.Column="2"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource BrandAccentBrush}"
+          BorderThickness="1.5"
+          CornerRadius="8"
+          Padding="16">
+          <StackPanel Spacing="8">
+            <FontIcon Glyph="&#xE72E;" FontSize="24" Foreground="{ThemeResource BrandAccentBrush}" HorizontalAlignment="Left" />
+            <TextBlock Text="{x:Bind Text.GuideNode2Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Text.GuideNode2Desc, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <FontIcon Grid.Column="3" Glyph="&#xE8AB;" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource BrandAccentBrush}" />
+
+        <Border
+          Grid.Column="4"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="16">
+          <StackPanel Spacing="8">
+            <FontIcon Glyph="&#xE715;" FontSize="24" Foreground="{ThemeResource BrandAccentBrush}" HorizontalAlignment="Left" />
+            <TextBlock Text="{x:Bind Text.GuideNode3Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Text.GuideNode3Desc, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Guía paso a paso interactiva -->
+      <TextBlock Text="{x:Bind Text.GuideStepsTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,4,0,0" />
+      <StackPanel Spacing="8">
+        <controls:SettingsCard
+          Header="{x:Bind Text.GuideStep1Header, Mode=OneWay}"
+          Description="{x:Bind Text.GuideStep1Desc, Mode=OneWay}">
+          <controls:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE715;" />
+          </controls:SettingsCard.HeaderIcon>
+          <Button Content="{x:Bind Text.GuideStep1Btn, Mode=OneWay}" Style="{StaticResource BrandPrimaryButtonStyle}" Tag="accounts" Click="OnNavigateClick" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+          Header="{x:Bind Text.GuideStep2Header, Mode=OneWay}"
+          Description="{x:Bind Text.GuideStep2Desc, Mode=OneWay}">
+          <controls:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE71B;" />
+          </controls:SettingsCard.HeaderIcon>
+          <Button Content="{x:Bind Text.GuideStep2Btn, Mode=OneWay}" Tag="ai-clients" Click="OnNavigateClick" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+          Header="{x:Bind Text.GuideStep3Header, Mode=OneWay}"
+          Description="{x:Bind Text.GuideStep3Desc, Mode=OneWay}">
+          <controls:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE8C8;" />
+          </controls:SettingsCard.HeaderIcon>
+          <Button Content="{x:Bind Text.GuideStep3Btn, Mode=OneWay}" Tag="mailbox" Click="OnNavigateClick" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+          Header="{x:Bind Text.GuideStep4Header, Mode=OneWay}"
+          Description="{x:Bind Text.GuideStep4Desc, Mode=OneWay}">
+          <controls:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xEA18;" />
+          </controls:SettingsCard.HeaderIcon>
+          <Button Content="{x:Bind Text.GuideStep4Btn, Mode=OneWay}" Tag="permissions" Click="OnNavigateClick" />
+        </controls:SettingsCard>
+      </StackPanel>
+
+      <!-- Comparativa visual de modos -->
+      <TextBlock Text="{x:Bind Text.GuideModesTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,4,0,0" />
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border
+          Grid.Column="0"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="16">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon Glyph="&#xE83D;" Foreground="{ThemeResource BrandAccentBrush}" />
+              <TextBlock Text="{x:Bind Text.GuideModeSupervisedTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind Text.GuideModeSupervisedDesc, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border
+          Grid.Column="1"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="16">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon Glyph="&#xE945;" Foreground="{ThemeResource BrandAccentBrush}" />
+              <TextBlock Text="{x:Bind Text.GuideModeAutoTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind Text.GuideModeAutoDesc, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Preguntas frecuentes -->
+      <TextBlock Text="{x:Bind Text.GuideFaqTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,4,0,0" />
+      <StackPanel Spacing="8">
+        <controls:SettingsExpander IsExpanded="True" Header="{x:Bind Text.GuideFaq1Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE7F4;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq1Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander IsExpanded="False" Header="{x:Bind Text.GuideFaq2Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE8C8;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq2Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander IsExpanded="False" Header="{x:Bind Text.GuideFaq3Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE72E;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq3Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

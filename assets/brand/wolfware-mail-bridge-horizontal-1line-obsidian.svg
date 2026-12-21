@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 96" width="600" height="96" role="img" aria-labelledby="title">
+  <title id="title">WolfWare Mail Bridge</title>
+  <g transform="translate(12 12) scale(0.148454)" fill="#F8FAFC">
+    <polygon points="10,0 149,151 31,151"/>
+    <polygon points="373,0 352,151 234,151"/>
+    <polygon points="74,167 309,167 191.5,257"/>
+    <polygon points="34,173 191.5,281 349,173 191.5,485"/>
+    <polygon points="30,208 103,392 0,268"/>
+    <polygon points="353,208 383,268 280,392"/>
+  </g>
+  <text x="86" y="63" fill="#F8FAFC" font-family="'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="42" font-weight="700" letter-spacing="-0.84">WolfWare</text>
+  <rect x="298" y="28" width="2" height="40" rx="1" fill="#263143"/>
+  <text x="316" y="63" fill="#34D399" font-family="'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="36" font-weight="600" letter-spacing="-0.36">Mail Bridge</text>
+</svg>

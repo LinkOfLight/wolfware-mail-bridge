@@ -1,0 +1,65 @@
+WolfWare Mail Bridge
+Copyright (C) 2026 AM Web Software y Marketing S.L. (WolfWare Technology)
+CIF: B16709016 · https://www.wolfware.pro · info@wolfware.pro
+
+===========================================================================
+1. LICENCIA PRINCIPAL (GNU AGPL v3.0)
+===========================================================================
+
+Este programa es software libre: puede redistribuirlo y/o modificarlo bajo
+los términos de la Licencia Pública General de Affero de GNU (GNU AGPL),
+versión 3 únicamente (SPDX: AGPL-3.0-only), publicada por la Free Software
+Foundation. Consulte el archivo LICENSE para el texto íntegro.
+
+Este programa se distribuye con la esperanza de que sea útil, pero SIN
+NINGUNA GARANTÍA; ni siquiera la garantía implícita de COMERCIABILIDAD o
+IDONEIDAD PARA UN PROPÓSITO PARTICULAR (Secciones 15 y 16 de GNU AGPL v3).
+
+===========================================================================
+2. ATRIBUCIÓN OBLIGATORIA Y AVISOS LEGALES (GNU AGPL v3, Secciones 4, 5(d) y 7(b))
+===========================================================================
+
+Conforme a las Secciones 4, 5(a)-(b), 5(d) y 7(b) de la GNU AGPL v3, toda
+copia verbatim, fork, versión modificada o trabajo derivado de este software
+DEBE preservar de forma intacta y visible:
+
+  1. Los avisos de copyright y atribución de autoría original:
+     "Basado en WolfWare Mail Bridge — Copyright (C) 2026 AM Web Software y
+      Marketing S.L. (WolfWare Technology) · https://www.wolfware.pro"
+  2. Los archivos LICENSE y NOTICE completos en el repositorio y código fuente.
+  3. Los "Appropriate Legal Notices" (Sección 5(d)) en cualquier interfaz de
+     usuario interactiva (por ejemplo, en la pantalla "Acerca de" / "About"),
+     mostrando el crédito a AM Web Software y Marketing S.L., la ausencia de
+     garantía y el enlace a la licencia GNU AGPL v3 y al código fuente.
+
+===========================================================================
+3. RESERVA DE MARCAS Y SIGNOS DISTINTIVOS (GNU AGPL v3, Secciones 7(c) y 7(e))
+===========================================================================
+
+Conforme a las Secciones 7(c) y 7(e) de la GNU AGPL v3, esta licencia NO
+concede derecho ni permiso alguno sobre los nombres comerciales, marcas
+registradas, signos distintivos ni activos de identidad visual de AM Web
+Software y Marketing S.L., incluyendo de forma enunciativa y no limitativa:
+
+  - "WolfWare", "WolfWare Technology" y "WolfWare Mail Bridge"
+  - El emblema geométrico de 6 polígonos (Ahri) y sus variantes derivadas
+  - Los logotipos, iconos de aplicación y lockups del WolfWare Brand Kit
+
+Por tanto, cualquier fork o distribución modificada debe:
+  - Dar crédito obligatorio al origen ("Basado en WolfWare Mail Bridge de
+    AM Web Software y Marketing S.L."), Y AL MISMO TIEMPO
+  - Sustituir el nombre comercial y los iconos oficiales por identidad propia
+    para no inducir a confusión ni suplantar las distribuciones oficiales de
+    WolfWare Technology.
+
+===========================================================================
+4. LICENCIAMIENTO COMERCIAL DUAL
+===========================================================================
+
+Las organizaciones que deseen integrar, redistribuir o desplegar WolfWare
+Mail Bridge o sus componentes en software propietario o servicios cerrados
+sin las obligaciones de copyleft de la GNU AGPL v3 pueden solicitar una
+licencia comercial oficial directamente a AM Web Software y Marketing S.L.:
+
+  Contacto comercial: info@wolfware.pro
+  Web oficial:        https://www.wolfware.pro

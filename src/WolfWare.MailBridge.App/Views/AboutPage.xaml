@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+  x:Class="WolfWare.MailBridge.App.Views.AboutPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:brand="using:WolfWare.MailBridge.App.Controls"
+  xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+  Unloaded="OnPageUnloaded">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16" MaxWidth="960" HorizontalAlignment="Stretch">
+      <!-- Lockup oficial horizontal WolfWare Brand Kit v3.0 -->
+      <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+        <brand:BrandMark Width="34" Height="42" AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock
+          Text="WolfWare"
+          FontSize="28"
+          FontWeight="Bold"
+          VerticalAlignment="Center"
+          Foreground="{ThemeResource BrandMarkFillBrush}" />
+        <Border
+          Width="2"
+          Height="28"
+          VerticalAlignment="Center"
+          Background="{ThemeResource BrandSubtleDividerBrush}" />
+        <TextBlock
+          Text="Mail Bridge"
+          FontSize="24"
+          FontWeight="SemiBold"
+          VerticalAlignment="Center"
+          Foreground="{ThemeResource BrandAccentBrush}" />
+      </StackPanel>
+
+      <TextBlock
+        Text="{x:Bind Text.AboutSubtitle, Mode=OneWay}"
+        Style="{StaticResource BodyTextBlockStyle}"
+        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+        TextWrapping="Wrap" />
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.AboutVersionHeader, Mode=OneWay}"
+        Description="{x:Bind Text.AboutVersionDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE946;" />
+        </controls:SettingsCard.HeaderIcon>
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.AboutWebsiteHeader, Mode=OneWay}"
+        Description="https://www.wolfware.pro · AM Web Software y Marketing S.L. (CIF B16709016)">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE774;" />
+        </controls:SettingsCard.HeaderIcon>
+        <Button Content="{x:Bind Text.AboutOpenWebsite, Mode=OneWay}" Click="OnOpenWebsiteClick" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.AboutRepoHeader, Mode=OneWay}"
+        Description="https://github.com/LinkOfLight/wolfware-mail-bridge">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE943;" />
+        </controls:SettingsCard.HeaderIcon>
+        <Button Content="{x:Bind Text.AboutOpenRepo, Mode=OneWay}" Click="OnOpenRepoClick" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.AboutStorageHeader, Mode=OneWay}"
+        Description="{x:Bind Text.AboutStorageDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE72E;" />
+        </controls:SettingsCard.HeaderIcon>
+      </controls:SettingsCard>
+
+      <!-- Avisos legales obligatorios GNU AGPL v3 Sección 5(d) (Appropriate Legal Notices) -->
+      <controls:SettingsExpander
+        IsExpanded="True"
+        Header="{x:Bind Text.AboutLicenseHeader, Mode=OneWay}"
+        Description="Copyright (C) 2026 AM Web Software y Marketing S.L. (WolfWare Technology)">
+        <controls:SettingsExpander.HeaderIcon>
+          <FontIcon Glyph="&#xE8F1;" />
+        </controls:SettingsExpander.HeaderIcon>
+
+        <controls:SettingsExpander.Items>
+          <controls:SettingsCard
+            Header="{x:Bind Text.AboutTermsHeader, Mode=OneWay}"
+            Description="{x:Bind Text.AboutTermsDesc, Mode=OneWay}" />
+        </controls:SettingsExpander.Items>
+      </controls:SettingsExpander>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

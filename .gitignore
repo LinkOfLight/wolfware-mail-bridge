@@ -1,0 +1,45 @@
+# .NET / MSBuild / Visual Studio
+bin/
+obj/
+out/
+AppPackages/
+BundleArtifacts/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.log
+*.vsidx
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Packaging / Releases locales
+dist/
+installer/Output/
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.cer
+*.pfx
+*.snk
+*.exe
+*.msi
+*.zip
+*.sha256
+
+# Secretos y entorno local
+.env
+.env.local
+.env.*.local
+*.dpapi
+*.bak
+
+# SO / Varios
+Thumbs.db
+Desktop.ini
+.DS_Store

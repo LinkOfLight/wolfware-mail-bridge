@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- WolfWare Brand Kit v3.0 — Paleta dual WCAG 2.2 AA/AAA respetando 100 % el tema nativo y Mica/Acrílico de Windows 11 -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BrandAccentBrush" Color="#0A6847" />
+      <SolidColorBrush x:Key="BrandAccentHoverBrush" Color="#075037" />
+      <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BrandMarkFillBrush" Color="#0F1722" />
+      <SolidColorBrush x:Key="BrandSubtleDividerBrush" Color="#D6DCE5" />
+      <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+      <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+      <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonForeground" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BrandAccentHoverBrush" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BrandAccentBrush" Color="#34D399" />
+      <SolidColorBrush x:Key="BrandAccentHoverBrush" Color="#22B982" />
+      <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#0B0F17" />
+      <SolidColorBrush x:Key="BrandMarkFillBrush" Color="#F8FAFC" />
+      <SolidColorBrush x:Key="BrandSubtleDividerBrush" Color="#263143" />
+      <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+      <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+      <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonForeground" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BrandAccentHoverBrush" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="HighContrast">
+      <SolidColorBrush x:Key="BrandAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+      <SolidColorBrush x:Key="BrandAccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+      <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+      <SolidColorBrush x:Key="BrandMarkFillBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="BrandSubtleDividerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+      <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+      <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonForeground" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="BrandAccentForegroundBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BrandAccentBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BrandAccentHoverBrush" />
+      <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BrandAccentHoverBrush" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <Style x:Key="BrandPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}" />
+</ResourceDictionary>

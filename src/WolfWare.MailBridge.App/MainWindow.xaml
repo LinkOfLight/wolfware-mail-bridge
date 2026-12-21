@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+  x:Class="WolfWare.MailBridge.App.MainWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:brand="using:WolfWare.MailBridge.App.Controls"
+  Title="WolfWare Mail Bridge">
+  <Window.SystemBackdrop>
+    <MicaBackdrop Kind="BaseAlt" />
+  </Window.SystemBackdrop>
+
+  <Grid
+    x:Name="RootGrid"
+    Background="Transparent"
+    ActualThemeChanged="OnRootActualThemeChanged">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- Barra de título nativa Tall (48 px) flotando directamente sobre Mica Alt / Acrílico -->
+    <Grid
+      x:Name="AppTitleBar"
+      Grid.Row="0"
+      Padding="16,0,156,0"
+      ColumnSpacing="10"
+      Background="Transparent">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <brand:BrandMark
+        Grid.Column="0"
+        Width="18"
+        Height="22"
+        VerticalAlignment="Center"
+        AutomationProperties.AccessibilityView="Raw" />
+
+      <TextBlock
+        Grid.Column="1"
+        Text="WolfWare"
+        FontSize="15"
+        FontWeight="Bold"
+        VerticalAlignment="Center"
+        Foreground="{ThemeResource BrandMarkFillBrush}" />
+
+      <Border
+        Grid.Column="2"
+        Width="1.5"
+        Height="16"
+        VerticalAlignment="Center"
+        Background="{ThemeResource BrandSubtleDividerBrush}" />
+
+      <TextBlock
+        Grid.Column="3"
+        Text="Mail Bridge"
+        FontSize="14"
+        FontWeight="SemiBold"
+        VerticalAlignment="Center"
+        Foreground="{ThemeResource BrandAccentBrush}" />
+    </Grid>
+
+    <!-- Navegación nativa Fluent Design 2 con panel translúcido y superficie de contenido elevada -->
+    <NavigationView
+      x:Name="MainNavView"
+      Grid.Row="1"
+      Background="Transparent"
+      OpenPaneLength="248"
+      CompactPaneLength="48"
+      PaneDisplayMode="Auto"
+      IsBackButtonVisible="Collapsed"
+      IsSettingsVisible="False"
+      SelectionChanged="OnNavigationSelectionChanged"
+      AutomationProperties.Name="{x:Bind Text.NavA11yName, Mode=OneWay}">
+      <NavigationView.MenuItems>
+        <NavigationViewItem
+          x:Name="AccountsNavItem"
+          Content="{x:Bind Text.NavAccounts, Mode=OneWay}"
+          Tag="accounts"
+          AutomationProperties.Name="{x:Bind Text.NavAccounts, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE715;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+
+        <NavigationViewItem
+          x:Name="MailboxNavItem"
+          Content="{x:Bind Text.NavMailbox, Mode=OneWay}"
+          Tag="mailbox"
+          AutomationProperties.Name="{x:Bind Text.NavMailbox, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE8C8;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+
+        <NavigationViewItemSeparator />
+
+        <NavigationViewItem
+          x:Name="AiClientsNavItem"
+          Content="{x:Bind Text.NavAiClients, Mode=OneWay}"
+          Tag="ai-clients"
+          AutomationProperties.Name="{x:Bind Text.NavAiClients, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE71B;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+
+        <NavigationViewItem
+          x:Name="PermissionsNavItem"
+          Content="{x:Bind Text.NavPermissions, Mode=OneWay}"
+          Tag="permissions"
+          AutomationProperties.Name="{x:Bind Text.NavPermissions, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xEA18;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+      </NavigationView.MenuItems>
+
+      <NavigationView.FooterMenuItems>
+        <NavigationViewItem
+          x:Name="GuideNavItem"
+          Content="{x:Bind Text.NavGuide, Mode=OneWay}"
+          Tag="guide"
+          AutomationProperties.Name="{x:Bind Text.NavGuide, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE897;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+
+        <NavigationViewItem
+          x:Name="AboutNavItem"
+          Content="{x:Bind Text.NavAbout, Mode=OneWay}"
+          Tag="about"
+          AutomationProperties.Name="{x:Bind Text.NavAbout, Mode=OneWay}">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE946;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+      </NavigationView.FooterMenuItems>
+
+      <!-- Superficie elevada Fluent Design 2 (esquina superior izquierda redondeada + trazo sutil de 1 px) -->
+      <Border
+        Background="{ThemeResource LayerFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1,1,0,0"
+        CornerRadius="8,0,0,0">
+        <Frame x:Name="ContentFrame" Padding="28,20,28,24" />
+      </Border>
+    </NavigationView>
+  </Grid>
+</Window>

@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">0.1.0.0</AssemblyVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">0.1.0.0</FileVersion>
+    <Company>AM Web Software y Marketing S.L. (WolfWare Technology)</Company>
+    <Authors>WolfWare Technology</Authors>
+    <Product>WolfWare Mail Bridge</Product>
+    <Copyright>Copyright (C) 2026 AM Web Software y Marketing S.L. (WolfWare Technology)</Copyright>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/LinkOfLight/wolfware-mail-bridge</RepositoryUrl>
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>en;en-US;es;es-ES</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

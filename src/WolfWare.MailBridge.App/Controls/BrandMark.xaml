@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+  x:Class="WolfWare.MailBridge.App.Controls.BrandMark"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  IsTabStop="False">
+  <!-- ADN inmutable WolfWare Brand Kit v3.0: 6 polígonos exactos de Ahri (383x485) en tinta adaptable al tema -->
+  <Viewbox Stretch="Uniform">
+    <Canvas Width="383" Height="485">
+      <Polygon Points="10,0 149,151 31,151" Fill="{ThemeResource BrandMarkFillBrush}" />
+      <Polygon Points="373,0 352,151 234,151" Fill="{ThemeResource BrandMarkFillBrush}" />
+      <Polygon Points="74,167 309,167 191.5,257" Fill="{ThemeResource BrandMarkFillBrush}" />
+      <Polygon Points="34,173 191.5,281 349,173 191.5,485" Fill="{ThemeResource BrandMarkFillBrush}" />
+      <Polygon Points="30,208 103,392 0,268" Fill="{ThemeResource BrandMarkFillBrush}" />
+      <Polygon Points="353,208 383,268 280,392" Fill="{ThemeResource BrandMarkFillBrush}" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

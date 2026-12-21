@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">WolfWare Mail Bridge — Icono Oficial</title>
+  <desc id="desc">Icono cuadrado oficial de WolfWare Mail Bridge: isotipo Ahri de 6 polígonos sobre Obsidiana Profunda con insignia funcional de sobre y nodo MCP en Esmeralda.</desc>
+  <rect width="512" height="512" rx="96" fill="#0B0F17"/>
+  <rect x="8" y="8" width="496" height="496" rx="88" fill="none" stroke="#263143" stroke-width="4"/>
+  <g transform="translate(86 64) scale(0.625)" fill="#F8FAFC">
+    <polygon points="10,0 149,151 31,151"/>
+    <polygon points="373,0 352,151 234,151"/>
+    <polygon points="74,167 309,167 191.5,257"/>
+    <polygon points="34,173 191.5,281 349,173 191.5,485"/>
+    <polygon points="30,208 103,392 0,268"/>
+    <polygon points="353,208 383,268 280,392"/>
+  </g>
+  <g transform="translate(292 292)">
+    <rect x="0" y="0" width="176" height="176" rx="48" fill="#141B26" stroke="#263143" stroke-width="6"/>
+    <g transform="translate(18 18) scale(1.4)">
+      <rect x="14" y="25" width="72" height="50" rx="8" fill="none" stroke="#34D399" stroke-width="6.5" stroke-linejoin="round"/>
+      <polyline points="17,29 50,55 83,29" fill="none" stroke="#34D399" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="50" y1="75" x2="50" y2="85" stroke="#34D399" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="50" cy="87" r="6.5" fill="#34D399"/>
+      <circle cx="24" cy="87" r="4.5" fill="#34D399"/>
+      <circle cx="76" cy="87" r="4.5" fill="#34D399"/>
+      <line x1="29" y1="87" x2="43" y2="87" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+      <line x1="57" y1="87" x2="71" y2="87" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
