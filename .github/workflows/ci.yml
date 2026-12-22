@@ -363,7 +363,7 @@ jobs:
               $failed = $true
             }
             if ($content -match '(?i)#(1FDE82|2563EB|38BDF8|2EA3F2|5F45EA)\b') {
-              Write-Host "::error::Color prohibido del Brand Kit v3.0 detectado en $rel"
+              Write-Host "::error::Color prohibido del Brand Kit v3.1 detectado en $rel"
               $failed = $true
             }
             if ($rel -like 'src/WolfWare.MailBridge.App/*' -and ($ext -in '.cs', '.xaml', '.csproj') -and $content -match '(?i)\bWebView2?\b') {
@@ -382,7 +382,7 @@ jobs:
           $trackedBrand = git ls-files assets/brand | Where-Object { $_ -match '\.(svg|json|css)$' }
           foreach ($rel in $trackedBrand) {
             if ((Get-Content -LiteralPath $rel -Raw) -match '(?i)#(1FDE82|2563EB|38BDF8|2EA3F2|5F45EA)\b') {
-              Write-Host "::error::Color prohibido del Brand Kit v3.0 detectado en $rel"
+              Write-Host "::error::Color prohibido del Brand Kit v3.1 detectado en $rel"
               $failed = $true
             }
           }

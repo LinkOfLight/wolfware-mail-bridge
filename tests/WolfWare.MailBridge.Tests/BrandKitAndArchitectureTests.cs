@@ -53,7 +53,7 @@ public sealed partial class BrandKitAndArchitectureTests
         foreach (string fileName in standardSvgs)
         {
             string fullPath = Path.Combine(brandDir, fileName);
-            Assert.True(File.Exists(fullPath), $"Falta activo oficial del Brand Kit v3.0: {fileName}");
+            Assert.True(File.Exists(fullPath), $"Falta activo oficial del Brand Kit v3.1: {fileName}");
 
             XDocument doc = XDocument.Load(fullPath);
             string[] polygons = doc
@@ -132,7 +132,7 @@ public sealed partial class BrandKitAndArchitectureTests
                 string content = File.ReadAllText(file);
                 Assert.False(
                     ForbiddenColorsRegex().IsMatch(content),
-                    $"Color prohibido por Brand Kit v3.0 detectado en {Path.GetRelativePath(RepoRoot, file)}");
+                    $"Color prohibido por Brand Kit v3.1 detectado en {Path.GetRelativePath(RepoRoot, file)}");
             }
         }
     }

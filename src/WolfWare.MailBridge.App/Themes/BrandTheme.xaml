@@ -2,7 +2,7 @@
 <ResourceDictionary
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- WolfWare Brand Kit v3.0 — Paleta dual WCAG 2.2 AA/AAA respetando 100 % el tema nativo y Mica/Acrílico de Windows 11 -->
+  <!-- WolfWare Brand Kit v3.1 — Paleta dual WCAG 2.2 AA/AAA respetando 100 % el tema nativo y Mica/Acrílico de Windows 11 -->
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="BrandAccentBrush" Color="#0A6847" />

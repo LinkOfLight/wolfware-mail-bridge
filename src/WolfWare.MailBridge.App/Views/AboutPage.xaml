@@ -8,7 +8,7 @@
   Unloaded="OnPageUnloaded">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="16" MaxWidth="960" HorizontalAlignment="Stretch">
-      <!-- Lockup oficial horizontal WolfWare Brand Kit v3.0 -->
+      <!-- Lockup oficial horizontal WolfWare Brand Kit v3.1 -->
       <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
         <brand:BrandMark Width="34" Height="42" AutomationProperties.AccessibilityView="Raw" />
         <TextBlock
