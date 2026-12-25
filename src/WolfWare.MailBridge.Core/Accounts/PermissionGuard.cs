@@ -31,7 +31,8 @@ public static class PermissionGuard
         MailAccount account,
         MailOperationKind operation,
         bool userConfirmed = false,
-        AppLanguage? language = null)
+        AppLanguage? language = null,
+        bool hasAttachments = false)
     {
         ArgumentNullException.ThrowIfNull(account);
 
@@ -85,6 +86,13 @@ public static class PermissionGuard
             return new PermissionDecision(
                 PermissionOutcome.Denied,
                 AppLocalization.Format("Perm_ReadAndDrafts_Organize", language, account.FriendlyLabel));
+        }
+
+        if (operation == MailOperationKind.Send && hasAttachments && permissions.RequireConfirmationForAttachments && !userConfirmed)
+        {
+            return new PermissionDecision(
+                PermissionOutcome.CreateDraftInsteadOfSend,
+                AppLocalization.Get("Perm_ConfirmSendAttachments", language));
         }
 
         if (permissions.RequireConfirmationBeforeSendOrDelete && !userConfirmed)

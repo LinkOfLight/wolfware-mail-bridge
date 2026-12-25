@@ -186,7 +186,8 @@ public static class AttachmentPathGuard
     public static string ValidateLocalUploadAttachmentPath(
         string rawPath,
         string? protectedRootDirectory = null,
-        long maxSizeBytes = DefaultMaxAttachmentBytes)
+        long maxSizeBytes = DefaultMaxAttachmentBytes,
+        string? allowedUploadDirectory = null)
     {
         if (string.IsNullOrWhiteSpace(rawPath)
             || rawPath.Any(ch => char.IsControl(ch) || CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.Format))
@@ -219,6 +220,16 @@ public static class AttachmentPathGuard
         if (HasReservedDeviceSegment(fullPath) || IsBlockedSensitivePath(fullPath, protectedRootDirectory))
         {
             throw new InvalidOperationException(AppLocalization.Get("Attach_BlockedSensitivePath"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(allowedUploadDirectory))
+        {
+            string fullAllowedDir = Path.GetFullPath(allowedUploadDirectory.Trim());
+            if (!IsPathEqualOrChild(fullPath, fullAllowedDir)
+                || string.Equals(fullPath, fullAllowedDir, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(AppLocalization.Format("Attach_OutsideAllowedOutbox", fullAllowedDir));
+            }
         }
 
         if (!File.Exists(fullPath))

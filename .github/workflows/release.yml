@@ -27,15 +27,28 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      - name: Run Security, AppSec & Brand Kit Guardrails
+        shell: pwsh
+        run: ./scripts/Test-RepoGuardrails.ps1
+
       - name: Setup .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
+
+      - name: Cache NuGet Packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
 
       - name: Restore & Build (Release x64 — Zero-Warnings)
         shell: pwsh
@@ -94,6 +107,7 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
 
     steps:
       - name: Checkout Repository
@@ -103,6 +117,14 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
+
+      - name: Cache NuGet Packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
 
       - name: Resolve Signing Mode & SemVer Metadata
         id: ver
@@ -228,6 +250,7 @@ jobs:
             "-p:Platform=${{ matrix.arch }}",
             "-p:RuntimeIdentifier=${{ matrix.rid }}",
             '-p:SelfContained=true',
+            '--no-restore',
             "-p:Version=$env:PKG_SEMVER",
             "-p:AssemblyVersion=$env:MSIX_VER",
             "-p:FileVersion=$env:MSIX_VER",
@@ -399,7 +422,7 @@ jobs:
           & .\scripts\Verify-PeArchitecture.ps1 -FilePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe') -ExpectedRid '${{ matrix.rid }}'
 
           if ('${{ matrix.rid }}' -eq 'win-x64') {
-            & .\scripts\Test-McpSmoke.ps1 -ExePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe')
+            & .\scripts\Test-McpSmoke.ps1 -ExePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe') -VerifyHttpBridge
           }
 
       - name: Authenticate to Azure via OIDC (Artifact Signing)
@@ -516,7 +539,7 @@ jobs:
     name: Publish GitHub Release
     needs: package
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write

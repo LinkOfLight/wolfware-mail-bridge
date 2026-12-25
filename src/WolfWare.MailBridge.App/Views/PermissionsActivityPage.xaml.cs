@@ -27,6 +27,7 @@ public sealed partial class PermissionsActivityPage : Page
         try
         {
             await ViewModel.LoadAsync();
+            OutboxToggle.IsOn = ViewModel.RestrictOutgoingAttachmentsToFolder;
             StartupToggle.IsOn = ViewModel.StartupTaskIsEnabled;
             TrayToggle.IsOn = ViewModel.MinimizeToTrayOnClose;
             LanguageCombo.SelectedIndex = ViewModel.SelectedLanguageIndex;
@@ -132,6 +133,31 @@ public sealed partial class PermissionsActivityPage : Page
         }
 
         ViewModel.SaveMinimizeToTrayPreference(TrayToggle.IsOn);
+    }
+
+    private void OnToggleKillSwitchClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ToggleAiKillSwitch();
+    }
+
+    private void OnOutboxToggleChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppressionDepth > 0)
+        {
+            return;
+        }
+
+        ViewModel.SaveOutgoingAttachmentsPolicy(OutboxToggle.IsOn, ViewModel.OutgoingAttachmentsDirectory);
+    }
+
+    private void OnSaveOutboxFolderClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SaveOutgoingAttachmentsPolicy(OutboxToggle.IsOn, ViewModel.OutgoingAttachmentsDirectory);
+    }
+
+    private void OnOpenOutboxFolderClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.OpenOutgoingAttachmentsFolder();
     }
 
     private async void OnActivateAutonomousModeClick(object sender, RoutedEventArgs e)

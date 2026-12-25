@@ -14,6 +14,14 @@ internal static class AtomicFileStorage
         return reader.ReadToEnd();
     }
 
+    public static byte[] ReadAllBytesShared(string path)
+    {
+        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using MemoryStream buffer = new();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
     public static string[] ReadAllLinesShared(string path)
     {
         List<string> lines = [];

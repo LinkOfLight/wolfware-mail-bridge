@@ -197,7 +197,7 @@ public sealed partial class MailboxViewModel : ObservableObject, IDisposable
         (long version, CancellationToken ct) = _loadCoordinator.BeginScope();
         await RunMailboxActionAsync("Mailbox_OpenErrTitle", InfoBarSeverity.Warning, version, async () =>
         {
-            EmailDetailDto detail = await _readService.GetEmailAsync(item.Folder, item.Uid, accountId, ct);
+            EmailDetailDto detail = await _readService.GetEmailAsync(item.Folder, item.Uid, accountId, cancellationToken: ct);
             if (!IsCurrentLoad(version, accountId))
             {
                 return;

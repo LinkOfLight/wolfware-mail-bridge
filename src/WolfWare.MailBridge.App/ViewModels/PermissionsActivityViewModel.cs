@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -17,8 +18,13 @@ public sealed partial class AccountPermissionItem : ObservableObject
         Text = text ?? throw new ArgumentNullException(nameof(text));
         AccountId = account.Id;
         Title = account.FriendlyLabel;
-        PermissionIndex = (int)account.EffectivePermissions.Level;
-        RequireConfirmation = account.EffectivePermissions.RequireConfirmationBeforeSendOrDelete;
+        AccountPermissions perms = account.EffectivePermissions;
+        PermissionIndex = (int)perms.Level;
+        RequireConfirmation = perms.RequireConfirmationBeforeSendOrDelete;
+        BlockSpamFolder = perms.BlockSpamFolder;
+        HiddenFoldersText = FolderAccessPolicy.FormatHiddenFolders(perms.HiddenFolders);
+        MaxAutonomousSendsPerHour = perms.EffectiveMaxAutonomousSendsPerHour;
+        RequireConfirmationForAttachments = perms.RequireConfirmationForAttachments;
     }
 
     public UiText Text { get; }
@@ -32,6 +38,18 @@ public sealed partial class AccountPermissionItem : ObservableObject
 
     [ObservableProperty]
     public partial bool RequireConfirmation { get; set; }
+
+    [ObservableProperty]
+    public partial bool BlockSpamFolder { get; set; }
+
+    [ObservableProperty]
+    public partial string HiddenFoldersText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial double MaxAutonomousSendsPerHour { get; set; } = Core.Accounts.AccountPermissions.DefaultMaxAutonomousSendsPerHour;
+
+    [ObservableProperty]
+    public partial bool RequireConfirmationForAttachments { get; set; } = true;
 }
 
 public sealed record ActivityDisplayItem(
@@ -45,6 +63,7 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
     private readonly AccountStore _accountStore;
     private readonly ActivityLogStore _activityLogStore;
     private readonly AppPreferencesStore _preferencesStore;
+    private readonly AppDataPaths _paths;
     private readonly StartupTaskService _startupTaskService;
     private readonly UiText _text;
 
@@ -52,12 +71,14 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
         AccountStore accountStore,
         ActivityLogStore activityLogStore,
         AppPreferencesStore preferencesStore,
+        AppDataPaths paths,
         StartupTaskService startupTaskService,
         UiText text)
     {
         _accountStore = accountStore ?? throw new ArgumentNullException(nameof(accountStore));
         _activityLogStore = activityLogStore ?? throw new ArgumentNullException(nameof(activityLogStore));
         _preferencesStore = preferencesStore ?? throw new ArgumentNullException(nameof(preferencesStore));
+        _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _startupTaskService = startupTaskService ?? throw new ArgumentNullException(nameof(startupTaskService));
         _text = text ?? throw new ArgumentNullException(nameof(text));
 
@@ -66,11 +87,29 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
         SelectedLanguageIndex = (int)prefs.Language;
         SelectedBackdropIndex = (int)prefs.Backdrop;
         SelectedThemeIndex = (int)prefs.Theme;
+        IsAiAccessPaused = prefs.IsAiAccessPaused;
+        RestrictOutgoingAttachmentsToFolder = prefs.RestrictOutgoingAttachmentsToFolder;
+        OutgoingAttachmentsDirectory = string.IsNullOrWhiteSpace(prefs.OutgoingAttachmentsDirectory)
+            ? _paths.DefaultOutgoingAttachmentsDirectory
+            : prefs.OutgoingAttachmentsDirectory;
     }
 
     public ObservableCollection<AccountPermissionItem> AccountPermissions { get; } = [];
 
     public ObservableCollection<ActivityDisplayItem> Activities { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(KillSwitchButtonLabel))]
+    public partial bool IsAiAccessPaused { get; set; }
+
+    public string KillSwitchButtonLabel =>
+        AppLocalization.Get(IsAiAccessPaused ? "PermPage_KillSwitchResumeBtn" : "PermPage_KillSwitchStopBtn");
+
+    [ObservableProperty]
+    public partial bool RestrictOutgoingAttachmentsToFolder { get; set; }
+
+    [ObservableProperty]
+    public partial string OutgoingAttachmentsDirectory { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial int SelectedLanguageIndex { get; set; }
@@ -131,6 +170,12 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
             SelectedLanguageIndex = (int)prefs.Language;
             SelectedBackdropIndex = (int)prefs.Backdrop;
             SelectedThemeIndex = (int)prefs.Theme;
+            IsAiAccessPaused = prefs.IsAiAccessPaused;
+            RestrictOutgoingAttachmentsToFolder = prefs.RestrictOutgoingAttachmentsToFolder;
+            OutgoingAttachmentsDirectory = string.IsNullOrWhiteSpace(prefs.OutgoingAttachmentsDirectory)
+                ? _paths.DefaultOutgoingAttachmentsDirectory
+                : prefs.OutgoingAttachmentsDirectory;
+            OnPropertyChanged(nameof(KillSwitchButtonLabel));
 
             StartupTaskStatusInfo startupStatus = await _startupTaskService.GetStatusAsync();
             ApplyStartupStatus(startupStatus);
@@ -192,6 +237,8 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
             AppPreferences current = _preferencesStore.Load();
             _preferencesStore.Save(current with { Language = pref });
             AppLocalization.Configure(pref, App.GetWindowsPrimaryLanguageTag());
+            OnPropertyChanged(nameof(KillSwitchButtonLabel));
+            App.Current.RefreshShellStatus();
 
             StartupTaskStatusInfo startupStatus = await _startupTaskService.GetStatusAsync();
             ApplyStartupStatus(startupStatus);
@@ -262,6 +309,81 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
         }
     }
 
+    public void ToggleAiKillSwitch()
+    {
+        try
+        {
+            bool nextPaused = !IsAiAccessPaused;
+            IsAiAccessPaused = nextPaused;
+            AppPreferences current = _preferencesStore.Load();
+            _preferencesStore.Save(current with { IsAiAccessPaused = nextPaused });
+            App.Current.RefreshShellStatus();
+            ShowStatus(
+                nextPaused ? InfoBarSeverity.Warning : InfoBarSeverity.Success,
+                AppLocalization.Get("PermPage_KillSwitchSection"),
+                AppLocalization.Get(nextPaused ? "PermPage_KillSwitchPausedMsg" : "PermPage_KillSwitchResumedMsg"));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ShowStatus(InfoBarSeverity.Error, AppLocalization.Get("PermPage_KillSwitchSection"), HumanErrorMapper.Map(ex));
+        }
+    }
+
+    public void SaveOutgoingAttachmentsPolicy(bool restrict, string? directory)
+    {
+        try
+        {
+            string effectiveDir = string.IsNullOrWhiteSpace(directory)
+                ? _paths.DefaultOutgoingAttachmentsDirectory
+                : Path.GetFullPath(directory.Trim());
+
+            if (restrict)
+            {
+                _ = Directory.CreateDirectory(effectiveDir);
+            }
+
+            RestrictOutgoingAttachmentsToFolder = restrict;
+            OutgoingAttachmentsDirectory = effectiveDir;
+
+            AppPreferences current = _preferencesStore.Load();
+            _preferencesStore.Save(current with
+            {
+                RestrictOutgoingAttachmentsToFolder = restrict,
+                OutgoingAttachmentsDirectory = effectiveDir,
+            });
+
+            ShowStatus(
+                InfoBarSeverity.Informational,
+                AppLocalization.Get("PermPage_PrefSavedTitle"),
+                AppLocalization.Get("PermPage_OutboxSavedMsg"));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ShowStatus(InfoBarSeverity.Error, AppLocalization.Get("PermPage_OutboxHeader"), HumanErrorMapper.Map(ex));
+        }
+    }
+
+    public void OpenOutgoingAttachmentsFolder()
+    {
+        try
+        {
+            string target = string.IsNullOrWhiteSpace(OutgoingAttachmentsDirectory)
+                ? _paths.DefaultOutgoingAttachmentsDirectory
+                : Path.GetFullPath(OutgoingAttachmentsDirectory.Trim());
+            _ = Directory.CreateDirectory(target);
+            using Process? proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{target}\"",
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ShowStatus(InfoBarSeverity.Warning, AppLocalization.Get("PermPage_OutboxFolderHeader"), HumanErrorMapper.Map(ex));
+        }
+    }
+
     public async Task SaveAccountPermissionsAsync(AccountPermissionItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -274,9 +396,23 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
                 _ => AccountPermissionLevel.FullAccess,
             };
 
+            int maxPerHour = double.IsNaN(item.MaxAutonomousSendsPerHour)
+                ? Core.Accounts.AccountPermissions.DefaultMaxAutonomousSendsPerHour
+                : Math.Clamp((int)Math.Round(item.MaxAutonomousSendsPerHour), 0, 500);
+            item.MaxAutonomousSendsPerHour = maxPerHour;
+
+            IReadOnlyList<string> hiddenFolders = FolderAccessPolicy.ParseHiddenFoldersInput(item.HiddenFoldersText);
+            item.HiddenFoldersText = FolderAccessPolicy.FormatHiddenFolders(hiddenFolders);
+
             await _accountStore.UpdatePermissionsAsync(
                 item.AccountId,
-                new AccountPermissions(level, item.RequireConfirmation));
+                new AccountPermissions(
+                    level,
+                    item.RequireConfirmation,
+                    item.BlockSpamFolder,
+                    hiddenFolders.Count > 0 ? hiddenFolders : null,
+                    maxPerHour,
+                    item.RequireConfirmationForAttachments));
 
             ShowStatus(
                 InfoBarSeverity.Success,
@@ -297,7 +433,20 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
             item.PermissionIndex = (int)AccountPermissionLevel.FullAccess;
             item.RequireConfirmation = false;
 
-            await _accountStore.UpdatePermissionsAsync(item.AccountId, Core.Accounts.AccountPermissions.FullAutonomousPreset);
+            int maxPerHour = double.IsNaN(item.MaxAutonomousSendsPerHour)
+                ? Core.Accounts.AccountPermissions.DefaultMaxAutonomousSendsPerHour
+                : Math.Clamp((int)Math.Round(item.MaxAutonomousSendsPerHour), 0, 500);
+            IReadOnlyList<string> hiddenFolders = FolderAccessPolicy.ParseHiddenFoldersInput(item.HiddenFoldersText);
+
+            await _accountStore.UpdatePermissionsAsync(
+                item.AccountId,
+                new AccountPermissions(
+                    AccountPermissionLevel.FullAccess,
+                    RequireConfirmationBeforeSendOrDelete: false,
+                    BlockSpamFolder: item.BlockSpamFolder,
+                    HiddenFolders: hiddenFolders.Count > 0 ? hiddenFolders : null,
+                    MaxAutonomousSendsPerHour: maxPerHour,
+                    RequireConfirmationForAttachments: item.RequireConfirmationForAttachments));
             ShowStatus(
                 InfoBarSeverity.Success,
                 AppLocalization.Get("PermPage_AutoEnabledTitle"),

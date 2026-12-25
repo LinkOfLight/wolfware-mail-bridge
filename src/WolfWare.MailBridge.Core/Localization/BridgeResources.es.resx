@@ -538,4 +538,109 @@
   <data name="PermPage_ThemeLight" xml:space="preserve"><value>Claro</value></data>
   <data name="PermPage_ThemeDark" xml:space="preserve"><value>Oscuro</value></data>
   <data name="PermPage_AppearanceUpdatedMsg" xml:space="preserve"><value>Apariencia visual actualizada al instante.</value></data>
+
+  <!-- Core y App: Kill-Switch, Spam/Carpetas ocultas, Límites, Adjuntos en RAM, Contactos y Web MCP -->
+  <data name="Perm_AiAccessGloballyPaused" xml:space="preserve"><value>El acceso de las IAs está detenido por el botón de emergencia de WolfWare Mail Bridge. Reanúdalo desde la aplicación o el icono de la bandeja de Windows para continuar.</value></data>
+  <data name="Perm_SpamFolderBlocked" xml:space="preserve"><value>El acceso a la carpeta de spam «{0}» está bloqueado para las IAs por tu seguridad. Puedes cambiar este ajuste por cuenta en Permisos y actividad.</value></data>
+  <data name="Perm_HiddenFolderBlocked" xml:space="preserve"><value>La carpeta «{0}» está oculta para las IAs en WolfWare Mail Bridge.</value></data>
+  <data name="Perm_ConfirmSendAttachments" xml:space="preserve"><value>Esta cuenta requiere tu revisión antes de enviar correos con archivos adjuntos; se ha guardado un borrador para que lo verifiques y envíes.</value></data>
+  <data name="Perm_SendRateLimitExceeded" xml:space="preserve"><value>Se ha alcanzado el límite de seguridad de {0} envíos autónomos por hora en esta cuenta. Vuelve a intentarlo en unos {1} minuto(s) o ajusta el límite en Permisos y actividad.</value></data>
+  <data name="Attach_OutsideAllowedOutbox" xml:space="preserve"><value>Los adjuntos salientes están restringidos a tu carpeta autorizada ({0}). Guarda el archivo dentro de esa carpeta antes de pedir a tu IA que lo adjunte.</value></data>
+  <data name="Attach_ReadEmpty" xml:space="preserve"><value>El archivo adjunto está vacío (0 bytes).</value></data>
+  <data name="Attach_ImageTooLarge" xml:space="preserve"><value>La imagen supera el límite de {0} MB para lectura directa en memoria. Usa download_attachment para guardarla en descargas.</value></data>
+  <data name="Attach_ReadUnsupported" xml:space="preserve"><value>No se puede extraer texto legible directamente de «{0}» ({1}). Formatos admitidos en memoria: PDF, Word (.docx), Excel (.xlsx), texto/CSV/JSON/HTML e imágenes PNG/JPEG/WebP/GIF. Usa download_attachment para guardar el archivo.</value></data>
+  <data name="Attach_PdfNoExtractableText" xml:space="preserve"><value>El PDF no contiene texto seleccionable (puede tratarse de un documento escaneado).</value></data>
+  <data name="Attach_PdfReadFailed" xml:space="preserve"><value>No se pudo extraer texto de este PDF (puede estar protegido con contraseña o dañado).</value></data>
+  <data name="Attach_OfficeReadFailed" xml:space="preserve"><value>No se pudo leer este documento de Office (puede estar cifrado, dañado o superar los límites de seguridad).</value></data>
+  <data name="Mail_ReadAttachmentSummary" xml:space="preserve"><value>Lectura en RAM del adjunto «{0}» del correo #{1} ({2} bytes)</value></data>
+  <data name="Mail_SearchContactsSummary" xml:space="preserve"><value>Búsqueda de contactos del buzón ({0} contactos encontrados)</value></data>
+  <data name="WebMcp_OriginRejected" xml:space="preserve"><value>Se bloqueó una petición HTTP desde un origen de navegador no autorizado.</value></data>
+  <data name="WebMcp_Unauthorized" xml:space="preserve"><value>Falta el token Bearer o no es válido para el puente Streamable HTTP de WolfWare Mail Bridge.</value></data>
+  <data name="WebMcp_ServerExeMissing" xml:space="preserve"><value>No se encontró WolfWare.MailBridge.McpServer.exe junto a la aplicación.</value></data>
+  <data name="WebMcp_StartFailed" xml:space="preserve"><value>No se pudo iniciar el proceso local del puente Streamable HTTP.</value></data>
+  <data name="WebMcp_HealthFailed" xml:space="preserve"><value>El puente local no respondió en 127.0.0.1:{0}. Comprueba si otro programa ya utiliza ese puerto.</value></data>
+  <data name="WebMcp_StartedMsg" xml:space="preserve"><value>Puente local Streamable HTTP activo en {0} (solo equipo local, protegido con token Bearer).</value></data>
+  <data name="WebMcp_StoppedMsg" xml:space="preserve"><value>Puente local Streamable HTTP detenido.</value></data>
+  <data name="Tray_MenuPauseAi" xml:space="preserve"><value>Detener acceso de IAs (pausa de emergencia)</value></data>
+  <data name="Tray_MenuResumeAi" xml:space="preserve"><value>Reanudar acceso de IAs</value></data>
+  <data name="Tray_TooltipPaused" xml:space="preserve"><value>WolfWare Mail Bridge — Acceso IA DETENIDO</value></data>
+  <data name="Shell_AiPausedBannerTitle" xml:space="preserve"><value>Acceso de IAs detenido</value></data>
+  <data name="Shell_AiPausedBannerMsg" xml:space="preserve"><value>El botón de emergencia está activo: ninguna IA puede leer, redactar ni enviar correos. Tú puedes seguir usando la aplicación normalmente.</value></data>
+  <data name="Shell_AiPausedResumeBtn" xml:space="preserve"><value>Reanudar acceso IA</value></data>
+  <data name="PermPage_KillSwitchSection" xml:space="preserve"><value>Seguridad global y botón de emergencia</value></data>
+  <data name="PermPage_KillSwitchHeader" xml:space="preserve"><value>Detener el acceso de todas las IAs al instante</value></data>
+  <data name="PermPage_KillSwitchDesc" xml:space="preserve"><value>Congela de inmediato todas las herramientas MCP (stdio local y puente HTTP web) en todas tus cuentas sin borrar ninguna configuración.</value></data>
+  <data name="PermPage_KillSwitchStopBtn" xml:space="preserve"><value>Detener acceso IA</value></data>
+  <data name="PermPage_KillSwitchResumeBtn" xml:space="preserve"><value>Reanudar acceso IA</value></data>
+  <data name="PermPage_KillSwitchPausedMsg" xml:space="preserve"><value>Parada de emergencia activada: todas las IAs quedan bloqueadas hasta que reanudes el acceso.</value></data>
+  <data name="PermPage_KillSwitchResumedMsg" xml:space="preserve"><value>Acceso de IAs reanudado según los permisos configurados en cada cuenta.</value></data>
+  <data name="PermPage_OutboxHeader" xml:space="preserve"><value>Restringir adjuntos salientes de la IA a una carpeta segura</value></data>
+  <data name="PermPage_OutboxDesc" xml:space="preserve"><value>Cuando está activado, tus IAs solo podrán adjuntar archivos guardados dentro de la carpeta autorizada inferior (protección extra frente a envíos accidentales).</value></data>
+  <data name="PermPage_OutboxFolderHeader" xml:space="preserve"><value>Carpeta autorizada de adjuntos salientes</value></data>
+  <data name="PermPage_OutboxFolderDesc" xml:space="preserve"><value>Usa la carpeta predeterminada o indica cualquier carpeta local donde colocarás los archivos que permitas adjuntar a tus IAs.</value></data>
+  <data name="PermPage_OutboxOpenFolderBtn" xml:space="preserve"><value>Abrir carpeta</value></data>
+  <data name="PermPage_OutboxSaveBtn" xml:space="preserve"><value>Guardar carpeta</value></data>
+  <data name="PermPage_OutboxSavedMsg" xml:space="preserve"><value>Regla de carpeta segura para adjuntos salientes guardada.</value></data>
+  <data name="PermPage_BlockSpamHeader" xml:space="preserve"><value>Bloquear carpeta de Spam / Correo no deseado para las IAs</value></data>
+  <data name="PermPage_BlockSpamDesc" xml:space="preserve"><value>Oculta y bloquea el spam frente a las IAs (recomendado para evitar ataques de prompt injection en correos basura).</value></data>
+  <data name="PermPage_HiddenFoldersHeader" xml:space="preserve"><value>Carpetas ocultas para las IAs</value></data>
+  <data name="PermPage_HiddenFoldersDesc" xml:space="preserve"><value>Lista opcional separada por comas de carpetas que ninguna IA podrá ver ni leer (ej.: Bancos, Nóminas, Privado).</value></data>
+  <data name="PermPage_HiddenFoldersPlaceholder" xml:space="preserve"><value>Ej.: Bancos, Nóminas, Privado</value></data>
+  <data name="PermPage_RateLimitHeader" xml:space="preserve"><value>Límite máximo de envíos autónomos por hora</value></data>
+  <data name="PermPage_RateLimitDesc" xml:space="preserve"><value>Tope de seguridad horario para envíos directos en Modo Autónomo (0 = sin límite; recomendado: 10).</value></data>
+  <data name="PermPage_AttachConfirmHeader" xml:space="preserve"><value>Exigir borrador cuando un envío lleve adjuntos</value></data>
+  <data name="PermPage_AttachConfirmDesc" xml:space="preserve"><value>Incluso en Modo Autónomo Total, los correos salientes con archivos adjuntos se guardan en Borradores para tu revisión.</value></data>
+  <data name="AiPage_WebTitle" xml:space="preserve"><value>Conectar versiones web (ChatGPT Web, Claude.ai y MCP remoto)</value></data>
+  <data name="AiPage_WebCardHeader" xml:space="preserve"><value>Puente local Streamable HTTP (solo 127.0.0.1 + token cifrado DPAPI)</value></data>
+  <data name="AiPage_WebCardDesc" xml:space="preserve"><value>Actívalo únicamente cuando quieras conectar chatgpt.com o claude.ai mediante un túnel saliente seguro. Tus contraseñas jamás salen de Windows.</value></data>
+  <data name="AiPage_WebStatusRunning" xml:space="preserve"><value>Activo localmente en {0}</value></data>
+  <data name="AiPage_WebStatusStopped" xml:space="preserve"><value>Detenido (desactivado por defecto)</value></data>
+  <data name="AiPage_WebPortHeader" xml:space="preserve"><value>Puerto local en este equipo (127.0.0.1)</value></data>
+  <data name="AiPage_WebPortDesc" xml:space="preserve"><value>Escucha exclusivamente en tu propio PC (1024–65535) y no abre ningún puerto externo en el router.</value></data>
+  <data name="AiPage_WebTokenHeader" xml:space="preserve"><value>Token de acceso Bearer (cifrado con Windows DPAPI)</value></data>
+  <data name="AiPage_WebTokenDesc" xml:space="preserve"><value>Obligatorio en cada petición a /mcp. Pégalo en tu conector web o rótalo en 1 clic en cualquier momento.</value></data>
+  <data name="AiPage_WebCopyEndpoint" xml:space="preserve"><value>Copiar URL local</value></data>
+  <data name="AiPage_WebCopyToken" xml:space="preserve"><value>Copiar token</value></data>
+  <data name="AiPage_WebRotateToken" xml:space="preserve"><value>Rotar token</value></data>
+  <data name="AiPage_WebTokenRotatedMsg" xml:space="preserve"><value>Se ha generado y guardado un nuevo token Bearer. Actualiza tu conector web con el nuevo token.</value></data>
+  <data name="AiPage_WebChatGptHeader" xml:space="preserve"><value>ChatGPT Web (chatgpt.com) — OpenAI Secure MCP Tunnel</value></data>
+  <data name="AiPage_WebChatGptDesc" xml:space="preserve"><value>Ejecuta el cliente saliente oficial tunnel-client de OpenAI (sin abrir puertos) e indica tu Tunnel ID en ChatGPT Workspace / Developer.</value></data>
+  <data name="AiPage_WebClaudeHeader" xml:space="preserve"><value>Claude.ai Web — Conector personalizado con Cloudflare Tunnel</value></data>
+  <data name="AiPage_WebClaudeDesc" xml:space="preserve"><value>Crea un túnel HTTPS temporal con cloudflared, añade /mcp al final de la URL generada y pega tu token Bearer en Claude.ai → Connectors.</value></data>
+  <data name="AiPage_WebHttpJsonHeader" xml:space="preserve"><value>Configuración Streamable HTTP (JSON universal)</value></data>
+  <data name="AiPage_WebHttpJsonDesc" xml:space="preserve"><value>Bloque listo para copiar en cualquier cliente MCP compatible con transporte Streamable HTTP.</value></data>
+  <data name="AiPage_WebCopyOpenAiCmd" xml:space="preserve"><value>Copiar comando OpenAI</value></data>
+  <data name="AiPage_WebCopyCloudflareCmd" xml:space="preserve"><value>Copiar comando Cloudflare</value></data>
+  <data name="AiPage_WebCopyHttpJson" xml:space="preserve"><value>Copiar JSON HTTP</value></data>
+  <data name="WebMcp_ProfileNameRequired" xml:space="preserve"><value>Escribe un nombre para este acceso de usuario o dispositivo (por ejemplo: Víctor — Móvil).</value></data>
+  <data name="WebMcp_ProfileAccountRequired" xml:space="preserve"><value>Selecciona al menos una cuenta de correo para este acceso.</value></data>
+  <data name="WebMcp_ProfileNotFound" xml:space="preserve"><value>No se encontró el perfil de acceso seleccionado.</value></data>
+  <data name="WebMcp_OAuthPageTitle" xml:space="preserve"><value>Autorizar acceso de IA web o móvil</value></data>
+  <data name="WebMcp_OAuthPageSubtitle" xml:space="preserve"><value>Introduce tu código personal de acceso de WolfWare Mail Bridge. Solo podrás acceder a los buzones asignados a tu código.</value></data>
+  <data name="WebMcp_OAuthCodeLabel" xml:space="preserve"><value>Código personal de acceso</value></data>
+  <data name="WebMcp_OAuthSubmitBtn" xml:space="preserve"><value>Autorizar conexión</value></data>
+  <data name="WebMcp_OAuthFooterNote" xml:space="preserve"><value>Tus credenciales permanecen cifradas en Windows DPAPI. Puedes revocar este acceso en 1 clic en cualquier momento.</value></data>
+  <data name="WebMcp_OAuthCsrfError" xml:space="preserve"><value>La validación de seguridad ha caducado. Vuelve a enviar tu código personal de acceso.</value></data>
+  <data name="WebMcp_OAuthInvalidCode" xml:space="preserve"><value>Código de acceso no válido o pausado. Compruébalo en WolfWare Mail Bridge e inténtalo de nuevo.</value></data>
+  <data name="AiPage_WebPublicUrlHeader" xml:space="preserve"><value>URL pública HTTPS del túnel (opcional para OAuth 2.1 web/móvil)</value></data>
+  <data name="AiPage_WebPublicUrlDesc" xml:space="preserve"><value>Si usas un túnel fijo de Cloudflare o dominio HTTPS propio (ej.: https://mail-mcp.ejemplo.com), guárdalo aquí para que ChatGPT y Claude en web/móvil descubran OAuth 2.1 automáticamente.</value></data>
+  <data name="AiPage_WebPublicUrlPlaceholder" xml:space="preserve"><value>https://mail-mcp.ejemplo.com</value></data>
+  <data name="AiPage_WebPublicUrlSaveBtn" xml:space="preserve"><value>Guardar URL</value></data>
+  <data name="AiPage_WebPublicUrlSavedMsg" xml:space="preserve"><value>URL pública HTTPS guardada para el descubrimiento OAuth 2.1.</value></data>
+  <data name="AiPage_WebPublicUrlInvalidMsg" xml:space="preserve"><value>Introduce una dirección https:// válida (sin usuario ni contraseña) o déjala vacía para detección automática.</value></data>
+  <data name="AiPage_WebUsersHeader" xml:space="preserve"><value>Accesos por usuario o dispositivo (aislamiento estricto por buzón)</value></data>
+  <data name="AiPage_WebUsersDesc" xml:space="preserve"><value>Crea un código personal para cada usuario (ej.: Víctor desde el móvil, María desde escritorio/web). Cada código inicia sesión por OAuth 2.1 en ChatGPT o Claude web/móvil y SOLO ve su propia cuenta de correo.</value></data>
+  <data name="AiPage_WebUserNamePlaceholder" xml:space="preserve"><value>Nombre (ej.: Víctor — Móvil)</value></data>
+  <data name="AiPage_WebUserAllAccounts" xml:space="preserve"><value>Todas las cuentas configuradas (propietario)</value></data>
+  <data name="AiPage_WebUserCreateBtn" xml:space="preserve"><value>Crear acceso</value></data>
+  <data name="AiPage_WebUserCreatedMsg" xml:space="preserve"><value>Acceso creado para «{0}» y código personal copiado al portapapeles.</value></data>
+  <data name="AiPage_WebUserCopyCodeBtn" xml:space="preserve"><value>Copiar código</value></data>
+  <data name="AiPage_WebUserRotateBtn" xml:space="preserve"><value>Rotar</value></data>
+  <data name="AiPage_WebUserPauseBtn" xml:space="preserve"><value>Pausar</value></data>
+  <data name="AiPage_WebUserResumeBtn" xml:space="preserve"><value>Reanudar</value></data>
+  <data name="AiPage_WebUserDeleteBtn" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="AiPage_WebUserNoProfiles" xml:space="preserve"><value>Todavía no has creado accesos individuales. Añade uno arriba para que cada persona solo vea su propio correo desde web o móvil.</value></data>
+  <data name="AiPage_WebUserStatusActive" xml:space="preserve"><value>Activo</value></data>
+  <data name="AiPage_WebUserStatusPaused" xml:space="preserve"><value>Pausado</value></data>
+  <data name="AiPage_WebUserScopeAll" xml:space="preserve"><value>Todas las cuentas</value></data>
 </root>

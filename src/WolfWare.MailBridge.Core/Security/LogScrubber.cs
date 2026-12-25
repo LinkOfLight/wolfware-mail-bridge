@@ -45,6 +45,12 @@ public static partial class LogScrubber
         RegexTimeoutMs)]
     private static partial Regex SaslAuthPayloadRegex();
 
+    [GeneratedRegex(
+        @"\bwwmb_(?:(?:u|at|rt)_)?[A-Za-z0-9\-_]{16,}\b",
+        RegexOptions.NonBacktracking,
+        RegexTimeoutMs)]
+    private static partial Regex WebMcpTokenRegex();
+
     public static string Scrub(string? input, params ReadOnlySpan<string?> knownSecrets)
     {
         if (string.IsNullOrEmpty(input))
@@ -69,6 +75,7 @@ public static partial class LogScrubber
             result = PrivateKeyBlockRegex().Replace(result, RedactedPlaceholder);
             result = UrlEmbeddedPasswordRegex().Replace(result, $"${{prefix}}{RedactedPlaceholder}${{suffix}}");
             result = AuthHeaderTokenRegex().Replace(result, $"${{prefix}}{RedactedPlaceholder}");
+            result = WebMcpTokenRegex().Replace(result, RedactedPlaceholder);
             result = ImapLoginRegex().Replace(result, $"${{prefix}}{RedactedPlaceholder}");
             result = SaslAuthPayloadRegex().Replace(result, $"${{prefix}}{RedactedPlaceholder}");
             result = SensitiveKeyValueRegex().Replace(result, ReplaceSensitiveKeyValue);

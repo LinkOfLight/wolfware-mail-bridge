@@ -24,8 +24,55 @@
         Title="{x:Bind ViewModel.StatusTitle, Mode=OneWay}"
         Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" />
 
+      <!-- Seguridad global, botón de emergencia y carpeta segura de adjuntos -->
+      <TextBlock Text="{x:Bind Text.PermPageKillSwitchSection, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+      <controls:SettingsCard
+        Header="{x:Bind Text.PermPageKillSwitchHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageKillSwitchDesc, Mode=OneWay}">
+        <controls:SettingsCard.HeaderIcon>
+          <FontIcon Glyph="&#xE711;" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+        </controls:SettingsCard.HeaderIcon>
+        <Button
+          Content="{x:Bind ViewModel.KillSwitchButtonLabel, Mode=OneWay}"
+          Style="{StaticResource BrandPrimaryButtonStyle}"
+          Click="OnToggleKillSwitchClick"
+          AutomationProperties.Name="{x:Bind Text.PermPageKillSwitchHeader, Mode=OneWay}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsExpander
+        IsExpanded="{x:Bind ViewModel.RestrictOutgoingAttachmentsToFolder, Mode=OneWay}"
+        Header="{x:Bind Text.PermPageOutboxHeader, Mode=OneWay}"
+        Description="{x:Bind Text.PermPageOutboxDesc, Mode=OneWay}">
+        <controls:SettingsExpander.HeaderIcon>
+          <FontIcon Glyph="&#xE8B7;" />
+        </controls:SettingsExpander.HeaderIcon>
+        <ToggleSwitch
+          x:Name="OutboxToggle"
+          OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
+          OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
+          IsOn="{x:Bind ViewModel.RestrictOutgoingAttachmentsToFolder, Mode=OneWay}"
+          Toggled="OnOutboxToggleChanged"
+          AutomationProperties.Name="{x:Bind Text.PermPageOutboxHeader, Mode=OneWay}" />
+
+        <controls:SettingsExpander.Items>
+          <controls:SettingsCard
+            Header="{x:Bind Text.PermPageOutboxFolderHeader, Mode=OneWay}"
+            Description="{x:Bind Text.PermPageOutboxFolderDesc, Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox
+                Width="320"
+                Text="{x:Bind ViewModel.OutgoingAttachmentsDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                AutomationProperties.Name="{x:Bind Text.PermPageOutboxFolderHeader, Mode=OneWay}" />
+              <Button Content="{x:Bind Text.PermPageOutboxSaveBtn, Mode=OneWay}" Click="OnSaveOutboxFolderClick" />
+              <Button Content="{x:Bind Text.PermPageOutboxOpenFolderBtn, Mode=OneWay}" Click="OnOpenOutboxFolderClick" />
+            </StackPanel>
+          </controls:SettingsCard>
+        </controls:SettingsExpander.Items>
+      </controls:SettingsExpander>
+
       <!-- Idioma, inicio automático y bandeja del sistema -->
-      <TextBlock Text="{x:Bind Text.PermPageWindowsSection, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+      <TextBlock Text="{x:Bind Text.PermPageWindowsSection, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
 
       <controls:SettingsCard
         Header="{x:Bind Text.PermPageLanguageHeader, Mode=OneWay}"
@@ -35,7 +82,7 @@
         </controls:SettingsCard.HeaderIcon>
         <ComboBox
           x:Name="LanguageCombo"
-          MinWidth="280"
+          Width="340"
           SelectedIndex="{x:Bind ViewModel.SelectedLanguageIndex, Mode=OneWay}"
           SelectionChanged="OnLanguageSelectionChanged"
           AutomationProperties.Name="{x:Bind Text.PermPageLanguageHeader, Mode=OneWay}">
@@ -53,7 +100,7 @@
         </controls:SettingsCard.HeaderIcon>
         <ComboBox
           x:Name="BackdropCombo"
-          MinWidth="280"
+          Width="340"
           SelectedIndex="{x:Bind ViewModel.SelectedBackdropIndex, Mode=OneWay}"
           SelectionChanged="OnAppearanceSelectionChanged"
           AutomationProperties.Name="{x:Bind Text.PermPageBackdropHeader, Mode=OneWay}">
@@ -71,7 +118,7 @@
         </controls:SettingsCard.HeaderIcon>
         <ComboBox
           x:Name="ThemeCombo"
-          MinWidth="280"
+          Width="340"
           SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=OneWay}"
           SelectionChanged="OnAppearanceSelectionChanged"
           AutomationProperties.Name="{x:Bind Text.PermPageThemeHeader, Mode=OneWay}">
@@ -176,6 +223,50 @@
                     OffContent="{x:Bind Text.PermPageDirect, Mode=OneWay}"
                     IsOn="{x:Bind RequireConfirmation, Mode=TwoWay}"
                     AutomationProperties.Name="{x:Bind Text.PermPageConfirmHeader, Mode=OneWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageAttachConfirmHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageAttachConfirmDesc, Mode=OneWay}">
+                  <ToggleSwitch
+                    OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
+                    OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
+                    IsOn="{x:Bind RequireConfirmationForAttachments, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageAttachConfirmHeader, Mode=OneWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageRateLimitHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageRateLimitDesc, Mode=OneWay}">
+                  <NumberBox
+                    Width="150"
+                    Minimum="0"
+                    Maximum="500"
+                    SmallChange="1"
+                    LargeChange="5"
+                    SpinButtonPlacementMode="Inline"
+                    Value="{x:Bind MaxAutonomousSendsPerHour, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageRateLimitHeader, Mode=OneWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageBlockSpamHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageBlockSpamDesc, Mode=OneWay}">
+                  <ToggleSwitch
+                    OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
+                    OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
+                    IsOn="{x:Bind BlockSpamFolder, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageBlockSpamHeader, Mode=OneWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                  Header="{x:Bind Text.PermPageHiddenFoldersHeader, Mode=OneWay}"
+                  Description="{x:Bind Text.PermPageHiddenFoldersDesc, Mode=OneWay}">
+                  <TextBox
+                    Width="300"
+                    PlaceholderText="{x:Bind Text.PermPageHiddenFoldersPlaceholder, Mode=OneWay}"
+                    Text="{x:Bind HiddenFoldersText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    AutomationProperties.Name="{x:Bind Text.PermPageHiddenFoldersHeader, Mode=OneWay}" />
                 </controls:SettingsCard>
               </controls:SettingsExpander.Items>
             </controls:SettingsExpander>

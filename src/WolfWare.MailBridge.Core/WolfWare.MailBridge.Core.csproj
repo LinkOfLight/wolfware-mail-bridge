@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="DnsClient" />
     <PackageReference Include="MailKit" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="Tomlyn" />
   </ItemGroup>

@@ -22,10 +22,25 @@ public sealed record AppPreferences(
     bool MinimizeToTrayOnClose = true,
     AppLanguagePreference Language = AppLanguagePreference.Auto,
     AppBackdropPreference Backdrop = AppBackdropPreference.MicaAlt,
-    AppThemePreference Theme = AppThemePreference.System);
+    AppThemePreference Theme = AppThemePreference.System,
+    bool IsAiAccessPaused = false,
+    bool WebMcpEnabled = false,
+    int WebMcpPort = AppPreferencesStore.DefaultWebMcpPort,
+    bool RestrictOutgoingAttachmentsToFolder = false,
+    string? OutgoingAttachmentsDirectory = null,
+    string? WebMcpPublicBaseUrl = null)
+{
+    public int EffectiveWebMcpPort => AppPreferencesStore.NormalizeWebMcpPort(WebMcpPort);
+}
 
 public sealed class AppPreferencesStore
 {
+    public const int DefaultWebMcpPort = 38421;
+    public const int MinWebMcpPort = 1024;
+    public const int MaxWebMcpPort = 65535;
+
+    public static int NormalizeWebMcpPort(int port) =>
+        port is >= MinWebMcpPort and <= MaxWebMcpPort ? port : DefaultWebMcpPort;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

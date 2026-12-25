@@ -16,17 +16,20 @@ public sealed class ImapSmtpComposeService : IMailComposeService
     private readonly IMailReadService _readService;
     private readonly ActivityLogStore _activityLog;
     private readonly AppDataPaths _paths;
+    private readonly SendRateLimiter? _sendRateLimiter;
 
     public ImapSmtpComposeService(
         ImapSessionHelper session,
         IMailReadService readService,
         ActivityLogStore activityLog,
-        AppDataPaths paths)
+        AppDataPaths paths,
+        SendRateLimiter? sendRateLimiter = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _readService = readService ?? throw new ArgumentNullException(nameof(readService));
         _activityLog = activityLog ?? throw new ArgumentNullException(nameof(activityLog));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+        _sendRateLimiter = sendRateLimiter;
     }
 
     public async Task<DraftOperationResult> CreateDraftAsync(
@@ -39,7 +42,11 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             .ResolveAndAuthorizeAsync(accountSelector, MailOperationKind.Draft, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        using MimeMessage message = MimeMessageBuilder.BuildMessage(account, request, _paths.RootDirectory);
+        using MimeMessage message = MimeMessageBuilder.BuildMessage(
+            account,
+            request,
+            _paths.RootDirectory,
+            _session.ResolveAllowedOutgoingAttachmentsDirectory());
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
 
         IMailFolder drafts = await ResolveOrCreateRoleFolderAsync(client, FolderRole.Drafts, "Drafts", cancellationToken).ConfigureAwait(false);
@@ -47,7 +54,7 @@ public sealed class ImapSmtpComposeService : IMailComposeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_DraftSavedSummary", drafts.FullName, request.Subject);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "create_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "create_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new DraftOperationResult(true, drafts.FullName, appendedUid?.Id, summary);
     }
@@ -68,7 +75,11 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             .ResolveAndAuthorizeAsync(accountSelector, MailOperationKind.Draft, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        using MimeMessage message = MimeMessageBuilder.BuildMessage(account, request, _paths.RootDirectory);
+        using MimeMessage message = MimeMessageBuilder.BuildMessage(
+            account,
+            request,
+            _paths.RootDirectory,
+            _session.ResolveAllowedOutgoingAttachmentsDirectory());
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
 
         IMailFolder drafts = await ResolveOrCreateRoleFolderAsync(client, FolderRole.Drafts, "Drafts", cancellationToken).ConfigureAwait(false);
@@ -93,7 +104,7 @@ public sealed class ImapSmtpComposeService : IMailComposeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_DraftUpdatedSummary", existingDraftUid, drafts.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "update_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "update_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new DraftOperationResult(true, drafts.FullName, newUid?.Id, summary);
     }
@@ -125,7 +136,7 @@ public sealed class ImapSmtpComposeService : IMailComposeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_DraftDeletedSummary", draftUid, drafts.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "delete_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "delete_draft", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, 1, summary);
     }
 
@@ -140,8 +151,14 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             throw new ArgumentException(AppLocalization.Get("Mail_NoToRecipientErr"), nameof(request));
         }
 
+        bool hasAttachments = request.AttachmentPaths is { Count: > 0 };
         (MailAccount account, string password, PermissionDecision decision) = await _session
-            .ResolveWithDecisionAsync(accountSelector, MailOperationKind.Send, request.UserConfirmed, cancellationToken)
+            .ResolveWithDecisionAsync(
+                accountSelector,
+                MailOperationKind.Send,
+                request.UserConfirmed,
+                hasAttachments,
+                cancellationToken)
             .ConfigureAwait(false);
 
         DraftRequest draftPayload = new(
@@ -170,11 +187,17 @@ public sealed class ImapSmtpComposeService : IMailComposeService
         ArgumentException.ThrowIfNullOrWhiteSpace(textBody);
 
         // Autorizar y fijar account.Id ANTES de leer IMAP (evita side-effects en ReadOnly y TOCTOU multicuenta)
+        bool hasAttachments = attachmentPaths is { Count: > 0 };
         (MailAccount account, string password, PermissionDecision decision) = await _session
-            .ResolveWithDecisionAsync(accountSelector, MailOperationKind.Send, userConfirmed, cancellationToken)
+            .ResolveWithDecisionAsync(
+                accountSelector,
+                MailOperationKind.Send,
+                userConfirmed,
+                hasAttachments,
+                cancellationToken)
             .ConfigureAwait(false);
 
-        EmailDetailDto original = await _readService.GetEmailAsync(folder, uid, account.Id, cancellationToken).ConfigureAwait(false);
+        EmailDetailDto original = await _readService.GetEmailAsync(folder, uid, account.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
         DraftRequest replyDraft = MimeMessageBuilder.BuildReplyRequest(account, original, textBody, htmlBody, replyAll, attachmentPaths);
         return await ExecuteSendForResolvedAccountAsync(account, password, decision, replyDraft, "reply_email", cancellationToken).ConfigureAwait(false);
     }
@@ -197,11 +220,17 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             throw new ArgumentException(AppLocalization.Get("Mail_NoForwardRecipientErr"), nameof(recipients));
         }
 
+        bool hasAttachments = attachmentPaths is { Count: > 0 };
         (MailAccount account, string password, PermissionDecision decision) = await _session
-            .ResolveWithDecisionAsync(accountSelector, MailOperationKind.Send, userConfirmed, cancellationToken)
+            .ResolveWithDecisionAsync(
+                accountSelector,
+                MailOperationKind.Send,
+                userConfirmed,
+                hasAttachments,
+                cancellationToken)
             .ConfigureAwait(false);
 
-        EmailDetailDto original = await _readService.GetEmailAsync(folder, uid, account.Id, cancellationToken).ConfigureAwait(false);
+        EmailDetailDto original = await _readService.GetEmailAsync(folder, uid, account.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
         DraftRequest forwardDraft = MimeMessageBuilder.BuildForwardRequest(original, recipients, cc, bcc, note, attachmentPaths);
         return await ExecuteSendForResolvedAccountAsync(account, password, decision, forwardDraft, "forward_email", cancellationToken).ConfigureAwait(false);
     }
@@ -233,13 +262,41 @@ public sealed class ImapSmtpComposeService : IMailComposeService
                 Message: AppLocalization.Format("Mail_SentSavedAsDraft", decision.Reason ?? string.Empty, draft.Folder, uidLabel));
         }
 
-        using MimeMessage message = MimeMessageBuilder.BuildMessage(account, draftPayload, _paths.RootDirectory);
+        if (_session.ExecutionOrigin == MailExecutionOrigin.McpAi && _sendRateLimiter is not null)
+        {
+            PermissionDecision rateDecision = _sendRateLimiter.Evaluate(
+                account.Id,
+                account.EffectivePermissions.EffectiveMaxAutonomousSendsPerHour);
+            if (!rateDecision.IsAllowed)
+            {
+                await _activityLog.AppendAsync(
+                    _session.ActivitySourceLabel,
+                    actionName,
+                    rateDecision.Reason ?? AppLocalization.Get("Mail_PermissionDeniedFallback"),
+                    account.Id,
+                    account.FriendlyLabel,
+                    succeeded: false,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                throw new MailPermissionException(rateDecision);
+            }
+        }
+
+        using MimeMessage message = MimeMessageBuilder.BuildMessage(
+            account,
+            draftPayload,
+            _paths.RootDirectory,
+            _session.ResolveAllowedOutgoingAttachmentsDirectory());
 
         using (SmtpClient smtp = await ImapSessionHelper.ConnectSmtpAsync(account, password, cancellationToken).ConfigureAwait(false))
         {
             SmtpSendRequest sendRequest = new(message);
             await smtp.SendAsync(sendRequest, cancellationToken).ConfigureAwait(false);
             await smtp.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (_session.ExecutionOrigin == MailExecutionOrigin.McpAi)
+        {
+            _sendRateLimiter?.RecordSend(account.Id);
         }
 
         (bool copied, string? sentFolder) = await AppendToSentIfMissingAsync(account, password, message, cancellationToken).ConfigureAwait(false);
@@ -249,7 +306,7 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             ? AppLocalization.Format("Mail_SentAndArchived", subjectLabel, sentFolder)
             : AppLocalization.Format("Mail_SentOnly", subjectLabel);
 
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), actionName, summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, actionName, summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new SendOperationResult(
             Succeeded: true,

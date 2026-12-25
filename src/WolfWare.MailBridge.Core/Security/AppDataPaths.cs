@@ -21,6 +21,10 @@ public sealed class AppDataPaths
         AccountsFilePath = Path.Combine(RootDirectory, "accounts.json");
         SecretsDirectory = Path.Combine(RootDirectory, "secrets");
         ActivityLogPath = Path.Combine(RootDirectory, "activity.jsonl");
+        SendRateFilePath = Path.Combine(RootDirectory, "send-rate.json");
+        WebMcpTokenFilePath = Path.Combine(SecretsDirectory, "web-mcp-token.dpapi");
+        WebClientsFilePath = Path.Combine(RootDirectory, "web-clients.json");
+        OAuthSessionsFilePath = Path.Combine(SecretsDirectory, "oauth-sessions.dpapi");
 
         string defaultDownloads = string.IsNullOrWhiteSpace(attachmentsDirectory)
             ? Path.Combine(
@@ -30,9 +34,14 @@ public sealed class AppDataPaths
             : attachmentsDirectory;
 
         DefaultAttachmentsDirectory = Path.GetFullPath(defaultDownloads);
+        DefaultOutgoingAttachmentsDirectory = Path.GetFullPath(Path.Combine(DefaultAttachmentsDirectory, "Outbox"));
         StoreMutexName = BuildMutexName("Store", RootDirectory);
         ActivityMutexName = BuildMutexName("Activity", RootDirectory);
         PreferencesMutexName = BuildMutexName("Prefs", RootDirectory);
+        SendRateMutexName = BuildMutexName("SendRate", RootDirectory);
+        WebMcpTokenMutexName = BuildMutexName("WebToken", RootDirectory);
+        WebClientsMutexName = BuildMutexName("WebClients", RootDirectory);
+        OAuthSessionsMutexName = BuildMutexName("OAuthSessions", RootDirectory);
     }
 
     public string RootDirectory { get; }
@@ -43,13 +52,31 @@ public sealed class AppDataPaths
 
     public string ActivityLogPath { get; }
 
+    public string SendRateFilePath { get; }
+
+    public string WebMcpTokenFilePath { get; }
+
+    public string WebClientsFilePath { get; }
+
+    public string OAuthSessionsFilePath { get; }
+
     public string DefaultAttachmentsDirectory { get; }
+
+    public string DefaultOutgoingAttachmentsDirectory { get; }
 
     public string StoreMutexName { get; }
 
     public string ActivityMutexName { get; }
 
     public string PreferencesMutexName { get; }
+
+    public string SendRateMutexName { get; }
+
+    public string WebMcpTokenMutexName { get; }
+
+    public string WebClientsMutexName { get; }
+
+    public string OAuthSessionsMutexName { get; }
 
     public void EnsureDirectories()
     {

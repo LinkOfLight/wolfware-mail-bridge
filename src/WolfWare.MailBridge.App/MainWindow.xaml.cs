@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window, IDisposable
 {
     private readonly IServiceProvider _services;
     private readonly AppPreferencesStore _preferencesStore;
+    private readonly WebMcpBridgeManager _webMcpManager;
     private readonly TrayIconController _trayController;
     private bool _isExplicitExit;
     private bool _disposed;
@@ -29,6 +30,7 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _preferencesStore = _services.GetRequiredService<AppPreferencesStore>();
+        _webMcpManager = _services.GetRequiredService<WebMcpBridgeManager>();
         Text = _services.GetRequiredService<UiText>();
 
         InitializeComponent();
@@ -46,13 +48,18 @@ public sealed partial class MainWindow : Window, IDisposable
         _trayController = new TrayIconController(
             DispatcherQueue,
             iconPath,
-            AppLocalization.Get("Tray_Tooltip"),
+            AppLocalization.Get(preferences.IsAiAccessPaused ? "Tray_TooltipPaused" : "Tray_Tooltip"),
             onOpenRequested: () => DispatcherQueue.TryEnqueue(RestoreWindowFromTray),
             onRefreshRequested: () => DispatcherQueue.TryEnqueue(TriggerRefreshFromTray),
+            isAiPausedProvider: () => _preferencesStore.Load().IsAiAccessPaused,
+            onToggleAiPauseRequested: () => DispatcherQueue.TryEnqueue(ToggleAiKillSwitchFromTray),
             onExitRequested: () => DispatcherQueue.TryEnqueue(ExitApplication));
 
+        _webMcpManager.StateChanged += OnWebMcpStateChanged;
         AppLocalization.LanguageChanged += OnLanguageChanged;
         Closed += OnWindowClosed;
+
+        RefreshShellStatus();
 
         MainNavView.SelectedItem = AccountsNavItem;
         if (ContentFrame.CurrentSourcePageType != typeof(AccountsPage))
@@ -182,6 +189,30 @@ public sealed partial class MainWindow : Window, IDisposable
         _ = DispatcherQueue.TryEnqueue(RestoreWindowFromTray);
     }
 
+    public void RefreshShellStatus()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            bool isPaused = _preferencesStore.Load().IsAiAccessPaused;
+            bool isWebRunning = _webMcpManager.IsRunning;
+
+            GlobalAiPausedInfoBar.IsOpen = isPaused;
+            AiPausedBadge.Visibility = isPaused ? Visibility.Visible : Visibility.Collapsed;
+            WebMcpRunningBadge.Visibility = isWebRunning ? Visibility.Visible : Visibility.Collapsed;
+            _trayController.UpdateTooltip(AppLocalization.Get(isPaused ? "Tray_TooltipPaused" : "Tray_Tooltip"));
+        });
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -190,15 +221,36 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         _disposed = true;
+        _webMcpManager.StateChanged -= OnWebMcpStateChanged;
         AppLocalization.LanguageChanged -= OnLanguageChanged;
         AppWindow.Closing -= OnAppWindowClosing;
         Closed -= OnWindowClosed;
         _trayController.Dispose();
     }
 
+    private void OnWebMcpStateChanged(object? sender, EventArgs e)
+    {
+        RefreshShellStatus();
+    }
+
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
-        _ = DispatcherQueue.TryEnqueue(() => _trayController.UpdateTooltip(AppLocalization.Get("Tray_Tooltip")));
+        RefreshShellStatus();
+    }
+
+    private void ToggleAiKillSwitchFromTray()
+    {
+        PermissionsActivityViewModel permVm = _services.GetRequiredService<PermissionsActivityViewModel>();
+        permVm.ToggleAiKillSwitch();
+    }
+
+    private void OnResumeAiFromBannerClick(object sender, RoutedEventArgs e)
+    {
+        PermissionsActivityViewModel permVm = _services.GetRequiredService<PermissionsActivityViewModel>();
+        if (permVm.IsAiAccessPaused)
+        {
+            permVm.ToggleAiKillSwitch();
+        }
     }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)

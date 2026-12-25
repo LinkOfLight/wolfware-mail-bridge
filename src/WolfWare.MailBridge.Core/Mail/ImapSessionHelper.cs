@@ -13,10 +13,81 @@ public sealed class ImapSessionHelper
     private const int OperationTimeoutMs = 20_000;
 
     private readonly AccountStore _accountStore;
+    private readonly AppPreferencesStore? _preferencesStore;
+    private readonly AppDataPaths? _paths;
+    private readonly MailExecutionContext _executionContext;
 
-    public ImapSessionHelper(AccountStore accountStore)
+    public ImapSessionHelper(
+        AccountStore accountStore,
+        AppPreferencesStore? preferencesStore = null,
+        AppDataPaths? paths = null,
+        MailExecutionContext? executionContext = null)
     {
         _accountStore = accountStore ?? throw new ArgumentNullException(nameof(accountStore));
+        _preferencesStore = preferencesStore;
+        _paths = paths;
+        _executionContext = executionContext ?? new MailExecutionContext(MailExecutionOrigin.DesktopApp);
+    }
+
+    public MailExecutionOrigin ExecutionOrigin => _executionContext.Origin;
+
+    public string ActivitySourceLabel =>
+        _executionContext.IsMcpAi && McpCallerScopeAmbient.Current is { CallerLabel.Length: > 0 } scope
+            ? scope.CallerLabel
+            : AppLocalization.Get("Mail_ActivitySource");
+
+    public void EnsureAiAccessNotPaused()
+    {
+        if (!_executionContext.IsMcpAi || _preferencesStore is null)
+        {
+            return;
+        }
+
+        if (_preferencesStore.Load().IsAiAccessPaused)
+        {
+            throw new MailPermissionException(
+                new PermissionDecision(PermissionOutcome.Denied, AppLocalization.Get("Perm_AiAccessGloballyPaused")));
+        }
+    }
+
+    public void EnsureFolderAccessible(MailAccount account, IMailFolder folder)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        ArgumentNullException.ThrowIfNull(folder);
+
+        FolderRole role = SpecialFolderResolver.Classify(folder.Attributes, folder.FullName, folder.Name);
+        PermissionDecision decision = FolderAccessPolicy.Evaluate(
+            account,
+            role,
+            folder.FullName,
+            folder.Name,
+            _executionContext.Origin);
+
+        if (!decision.IsAllowed)
+        {
+            throw new MailPermissionException(decision);
+        }
+    }
+
+    public bool IsFolderVisible(MailAccount account, FolderRole role, string fullName, string name) =>
+        FolderAccessPolicy.IsVisible(account, role, fullName, name, _executionContext.Origin);
+
+    public string? ResolveAllowedOutgoingAttachmentsDirectory()
+    {
+        if (!_executionContext.IsMcpAi || _preferencesStore is null || _paths is null)
+        {
+            return null;
+        }
+
+        AppPreferences prefs = _preferencesStore.Load();
+        if (!prefs.RestrictOutgoingAttachmentsToFolder)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(prefs.OutgoingAttachmentsDirectory)
+            ? _paths.DefaultOutgoingAttachmentsDirectory
+            : prefs.OutgoingAttachmentsDirectory.Trim();
     }
 
     public async Task<(MailAccount Account, string Password)> ResolveAndAuthorizeAsync(
@@ -25,6 +96,7 @@ public sealed class ImapSessionHelper
         bool userConfirmed = false,
         CancellationToken cancellationToken = default)
     {
+        EnsureAiAccessNotPaused();
         MailAccount account = await ResolveAccountOrThrowAsync(accountSelector, cancellationToken).ConfigureAwait(false);
         PermissionDecision decision = PermissionGuard.Evaluate(account, operation, userConfirmed);
         if (!decision.IsAllowed)
@@ -40,10 +112,16 @@ public sealed class ImapSessionHelper
         string? accountSelector,
         MailOperationKind operation,
         bool userConfirmed = false,
+        bool hasAttachments = false,
         CancellationToken cancellationToken = default)
     {
+        EnsureAiAccessNotPaused();
         MailAccount account = await ResolveAccountOrThrowAsync(accountSelector, cancellationToken).ConfigureAwait(false);
-        PermissionDecision decision = PermissionGuard.Evaluate(account, operation, userConfirmed);
+        PermissionDecision decision = PermissionGuard.Evaluate(
+            account,
+            operation,
+            userConfirmed,
+            hasAttachments: hasAttachments);
         if (decision.Outcome == PermissionOutcome.Denied)
         {
             throw new MailPermissionException(decision);
@@ -269,12 +347,18 @@ public sealed class ImapSessionHelper
         !folder.Attributes.HasFlag(FolderAttributes.NoSelect)
         && !folder.Attributes.HasFlag(FolderAttributes.NonExistent);
 
-    private async Task<MailAccount> ResolveAccountOrThrowAsync(string? accountSelector, CancellationToken cancellationToken) =>
-        await _accountStore.ResolveAccountAsync(accountSelector, cancellationToken).ConfigureAwait(false)
-        ?? throw new InvalidOperationException(
-            string.IsNullOrWhiteSpace(accountSelector)
-                ? AppLocalization.Get("Mail_NoAccountsConfigured")
-                : AppLocalization.Format("Mail_AccountNotFound", accountSelector));
+    private async Task<MailAccount> ResolveAccountOrThrowAsync(string? accountSelector, CancellationToken cancellationToken)
+    {
+        IReadOnlySet<string>? allowedIds = _executionContext.IsMcpAi
+            ? McpCallerScopeAmbient.Current?.AllowedAccountIds
+            : null;
+
+        return await _accountStore.ResolveAccountAsync(accountSelector, allowedIds, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(accountSelector)
+                    ? AppLocalization.Get("Mail_NoAccountsConfigured")
+                    : AppLocalization.Format("Mail_AccountNotFound", accountSelector));
+    }
 
     private async Task<string> ResolvePasswordOrThrowAsync(MailAccount account, CancellationToken cancellationToken) =>
         await _accountStore.GetPasswordAsync(account.Id, cancellationToken).ConfigureAwait(false)

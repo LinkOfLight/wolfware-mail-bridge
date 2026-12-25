@@ -3,6 +3,7 @@ using ModelContextProtocol.Server;
 using WolfWare.MailBridge.Core.Accounts;
 using WolfWare.MailBridge.Core.Localization;
 using WolfWare.MailBridge.Core.Mail;
+using WolfWare.MailBridge.Core.Security;
 
 namespace WolfWare.MailBridge.McpServer.Tools;
 
@@ -11,11 +12,16 @@ public sealed class AccountTools
 {
     private readonly AccountStore _accountStore;
     private readonly IMailReadService _readService;
+    private readonly AppPreferencesStore? _preferencesStore;
 
-    public AccountTools(AccountStore accountStore, IMailReadService readService)
+    public AccountTools(
+        AccountStore accountStore,
+        IMailReadService readService,
+        AppPreferencesStore? preferencesStore = null)
     {
         _accountStore = accountStore ?? throw new ArgumentNullException(nameof(accountStore));
         _readService = readService ?? throw new ArgumentNullException(nameof(readService));
+        _preferencesStore = preferencesStore;
     }
 
     [McpServerTool(Name = "list_accounts", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
@@ -23,7 +29,19 @@ public sealed class AccountTools
     public Task<string> ListAccountsAsync(CancellationToken cancellationToken = default) =>
         McpJson.ExecuteSafeAsync(async () =>
         {
+            if (_preferencesStore?.Load().IsAiAccessPaused == true)
+            {
+                throw new MailPermissionException(
+                    new PermissionDecision(PermissionOutcome.Denied, AppLocalization.Get("Perm_AiAccessGloballyPaused")));
+            }
+
             IReadOnlyList<MailAccount> accounts = await _accountStore.GetAllAsync(cancellationToken).ConfigureAwait(false);
+            McpCallerScope? callerScope = McpCallerScopeAmbient.Current;
+            if (callerScope?.AllowedAccountIds is not null)
+            {
+                accounts = accounts.Where(a => callerScope.IsAccountAllowed(a.Id)).ToArray();
+            }
+
             var payload = accounts.Select(a => new
             {
                 a.Id,
@@ -34,6 +52,9 @@ public sealed class AccountTools
                 a.IsEnabled,
                 permissionLevel = a.EffectivePermissions.Level,
                 requireConfirmationBeforeSendOrDelete = a.EffectivePermissions.RequireConfirmationBeforeSendOrDelete,
+                requireConfirmationForAttachments = a.EffectivePermissions.RequireConfirmationForAttachments,
+                blockSpamFolder = a.EffectivePermissions.BlockSpamFolder,
+                maxAutonomousSendsPerHour = a.EffectivePermissions.EffectiveMaxAutonomousSendsPerHour,
                 autonomousMode = a.EffectivePermissions.IsFullAutonomousMode,
                 executionModeGuidance = AppLocalization.Get(
                     a.EffectivePermissions.IsFullAutonomousMode ? "Mcp_GuidanceAutonomous" : "Mcp_GuidanceSupervised"),

@@ -37,6 +37,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
 
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
         IMailFolder mailFolder = await ImapSessionHelper.ResolveFolderAsync(client, folder, cancellationToken).ConfigureAwait(false);
+        _session.EnsureFolderAccessible(account, mailFolder);
         await mailFolder.OpenAsync(FolderAccess.ReadWrite, cancellationToken).ConfigureAwait(false);
 
         if (isRead is true)
@@ -60,7 +61,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_MarkSummary", uniqueIds.Length, mailFolder.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "mark_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "mark_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, uniqueIds.Length, summary);
     }
 
@@ -80,6 +81,8 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         IReadOnlyList<IMailFolder> allFolders = await ImapSessionHelper.GetAllPersonalFoldersAsync(client, cancellationToken).ConfigureAwait(false);
         IMailFolder source = ImapSessionHelper.ResolveFolderFromList(client, allFolders, sourceFolder);
         IMailFolder destination = ImapSessionHelper.ResolveFolderFromList(client, allFolders, destinationFolder);
+        _session.EnsureFolderAccessible(account, source);
+        _session.EnsureFolderAccessible(account, destination);
 
         if (string.Equals(source.FullName, destination.FullName, StringComparison.OrdinalIgnoreCase))
         {
@@ -92,7 +95,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_MoveSummary", uniqueIds.Length, source.FullName, destination.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "move_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "move_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, uniqueIds.Length, summary);
     }
 
@@ -112,13 +115,15 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         IReadOnlyList<IMailFolder> allFolders = await ImapSessionHelper.GetAllPersonalFoldersAsync(client, cancellationToken).ConfigureAwait(false);
         IMailFolder source = ImapSessionHelper.ResolveFolderFromList(client, allFolders, sourceFolder);
         IMailFolder destination = ImapSessionHelper.ResolveFolderFromList(client, allFolders, destinationFolder);
+        _session.EnsureFolderAccessible(account, source);
+        _session.EnsureFolderAccessible(account, destination);
 
         await source.OpenAsync(FolderAccess.ReadOnly, cancellationToken).ConfigureAwait(false);
         await source.CopyToAsync(uniqueIds, destination, cancellationToken).ConfigureAwait(false);
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_CopySummary", uniqueIds.Length, source.FullName, destination.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "copy_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "copy_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, uniqueIds.Length, summary);
     }
 
@@ -138,6 +143,11 @@ public sealed class ImapOrganizeService : IMailOrganizeService
             ? ImapSessionHelper.GetPersonalRootFolder(client)
             : await ImapSessionHelper.ResolveFolderAsync(client, parentFolder, cancellationToken).ConfigureAwait(false);
 
+        if (!string.IsNullOrWhiteSpace(parentFolder))
+        {
+            _session.EnsureFolderAccessible(account, parent);
+        }
+
         string trimmedName = folderName.Trim();
         IMailFolder? created = await parent.CreateAsync(trimmedName, isMessageFolder: true, cancellationToken).ConfigureAwait(false);
         if (created is null)
@@ -149,7 +159,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_CreateFolderSummary", created.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "create_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "create_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, 1, summary);
     }
 
@@ -168,6 +178,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
 
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
         IMailFolder folder = await ImapSessionHelper.ResolveFolderAsync(client, currentFolder, cancellationToken).ConfigureAwait(false);
+        _session.EnsureFolderAccessible(account, folder);
 
         FolderRole role = SpecialFolderResolver.Classify(folder.Attributes, folder.FullName, folder.Name);
         if (role != FolderRole.Custom)
@@ -181,7 +192,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_RenameSummary", oldFullName, folder.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "rename_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "rename_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, 1, summary);
     }
 
@@ -198,6 +209,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
 
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
         IMailFolder folder = await ImapSessionHelper.ResolveFolderAsync(client, folderName, cancellationToken).ConfigureAwait(false);
+        _session.EnsureFolderAccessible(account, folder);
 
         FolderRole role = SpecialFolderResolver.Classify(folder.Attributes, folder.FullName, folder.Name);
         if (role != FolderRole.Custom)
@@ -210,7 +222,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_DeleteFolderSummary", removedName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "delete_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "delete_folder", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, 1, summary);
     }
 
@@ -228,6 +240,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<IMailFolder> allFolders = await ImapSessionHelper.GetAllPersonalFoldersAsync(client, cancellationToken).ConfigureAwait(false);
         IMailFolder source = ImapSessionHelper.ResolveFolderFromList(client, allFolders, sourceFolder);
+        _session.EnsureFolderAccessible(account, source);
         IMailFolder? trash = ImapSessionHelper.FindFolderByRole(client, allFolders, FolderRole.Trash);
 
         if (trash is null)
@@ -246,7 +259,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_TrashSummary", uniqueIds.Length, trash.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "trash_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "trash_emails", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, uniqueIds.Length, summary);
     }
 
@@ -264,6 +277,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
 
         using ImapClient client = await ImapSessionHelper.ConnectImapAsync(account, password, cancellationToken).ConfigureAwait(false);
         IMailFolder mailFolder = await ImapSessionHelper.ResolveFolderAsync(client, folder, cancellationToken).ConfigureAwait(false);
+        _session.EnsureFolderAccessible(account, mailFolder);
         await mailFolder.OpenAsync(FolderAccess.ReadWrite, cancellationToken).ConfigureAwait(false);
 
         await mailFolder.AddFlagsAsync(uniqueIds, MessageFlags.Deleted, silent: true, cancellationToken).ConfigureAwait(false);
@@ -271,7 +285,7 @@ public sealed class ImapOrganizeService : IMailOrganizeService
         await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
         string summary = AppLocalization.Format("Mail_PermanentDeleteSummary", uniqueIds.Length, mailFolder.FullName);
-        await _activityLog.AppendAsync(AppLocalization.Get("Mail_ActivitySource"), "delete_emails_permanently", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _activityLog.AppendAsync(_session.ActivitySourceLabel, "delete_emails_permanently", summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
         return new OperationSummaryResult(true, uniqueIds.Length, summary);
     }
 

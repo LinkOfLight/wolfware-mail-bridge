@@ -15,16 +15,30 @@ public enum AccountPermissionLevel
 
 public sealed record AccountPermissions(
     AccountPermissionLevel Level = AccountPermissionLevel.FullAccess,
-    bool RequireConfirmationBeforeSendOrDelete = true)
+    bool RequireConfirmationBeforeSendOrDelete = true,
+    bool BlockSpamFolder = true,
+    IReadOnlyList<string>? HiddenFolders = null,
+    int MaxAutonomousSendsPerHour = 10,
+    bool RequireConfirmationForAttachments = true)
 {
+    public const int DefaultMaxAutonomousSendsPerHour = 10;
+
     public bool IsFullAutonomousMode =>
         Level == AccountPermissionLevel.FullAccess && !RequireConfirmationBeforeSendOrDelete;
+
+    public int EffectiveMaxAutonomousSendsPerHour => Math.Clamp(MaxAutonomousSendsPerHour, 0, 500);
 
     public static AccountPermissions ReadOnlyPreset =>
         new(AccountPermissionLevel.ReadOnly, RequireConfirmationBeforeSendOrDelete: true);
 
     public static AccountPermissions FullAutonomousPreset =>
-        new(AccountPermissionLevel.FullAccess, RequireConfirmationBeforeSendOrDelete: false);
+        new(
+            AccountPermissionLevel.FullAccess,
+            RequireConfirmationBeforeSendOrDelete: false,
+            BlockSpamFolder: true,
+            HiddenFolders: null,
+            MaxAutonomousSendsPerHour: DefaultMaxAutonomousSendsPerHour,
+            RequireConfirmationForAttachments: true);
 }
 
 public sealed record ServerEndpoint(

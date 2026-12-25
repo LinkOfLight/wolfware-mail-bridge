@@ -38,7 +38,7 @@ flowchart LR
   BRIDGE["WolfWare Mail Bridge<br/>WinUI 3 + MCP Server (MSIX)<br/>DPAPI · Permisos · 0 MB caché disco"]
   MAIL["Cualquier Buzón IMAP/SMTP<br/>Any IMAP/SMTP Provider<br/>SSL/TLS · STARTTLS fail-closed"]
 
-  AI <-->|"MCP stdio local<br/>(0 contraseñas expuestas)"| BRIDGE
+  AI <-->|"MCP stdio local o Streamable HTTP<br/>(127.0.0.1 + token Bearer · 0 contraseñas)"| BRIDGE
   BRIDGE <-->|"TLS estricto"| MAIL
 ```
 
@@ -48,8 +48,9 @@ flowchart LR
 - **Autodiscover v2 compatible con Outlook + fallback manual guiado:** DNS SRV (RFC 6186), **Microsoft / Outlook Autodiscover POX XML** (`_autodiscover._tcp` + redirecciones HTTPS seguras), Mozilla Autoconfig + ISPDB (dominio y raíz `MX`), sondeo TLS con resolución `CNAME`, respaldo automático ante XML obsoletos, autocuración de puertos (`465 SSL` ↔ `587 STARTTLS`) y detección de Webmail (`https://` obligatorio).
 - **Recuento contrastable en vivo:** total del buzón y desglose exacto por carpetas (`Recibidos`, `Sin leer`, `Borradores`, `Enviados`, `Papelera`, `Spam` y personalizadas) + botón directo **«Abrir Webmail»**.
 - **Bandeja y borradores 100 % en RAM (0 MB de caché en disco):** consulta carpetas, lee correos en texto limpio seguro, descarga adjuntos solo bajo petición y revisa/edita/envía borradores preparados por tu IA sin crear bases de datos locales.
-- **Conexión en 1 clic con las 7 IAs actuales:** ChatGPT Desktop / Codex App y CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code y Windsurf (siempre con backup `.bak` y preservando los demás servidores MCP), más bloque universal JSON/TOML/`stdio` y prompts en ES/EN.
-- **Modo Supervisado y Modo Autónomo Total:** elige por cuenta entre *Solo lectura*, *Lectura y borradores*, *Poderes totales supervisados* o **Modo Autónomo Total** (`autonomousMode: true`), manteniendo siempre activa la defensa **anti-*prompt injection***.
+- **Conexión en 1 clic con 7 IAs locales + acceso multiusuario web y móvil (`chatgpt.com`, `claude.ai` y apps móviles):** ChatGPT Desktop / Codex App y CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code y Windsurf (con copia `.bak`), más puente **opt-in Streamable HTTP + OAuth 2.1 nativo (PKCE `S256`, RFC 9728/8414/7591)** con **códigos personales por usuario/dispositivo y aislamiento estricto por buzón** (cada persona solo accede a su propia cuenta, tanto en escritorio con `--account` como desde el móvil/web vía Cloudflare Tunnel o OpenAI Secure Tunnel).
+- **24 herramientas MCP con ahorro de tokens y lectura en RAM de adjuntos:** lectura/búsqueda/hilos con presupuesto inteligente de caracteres (`12 000` por correo / `8 × 4 000` por hilo), **`read_attachment`** en memoria RAM (PDF, Word `.docx`, Excel `.xlsx`, texto/CSV/JSON/HTML e imágenes multimodales PNG/JPEG/WebP/GIF sin escribir en disco) y **`search_contacts`** rápido por cabeceras.
+- **Controles de seguridad avanzados y botón de emergencia (*Kill-Switch*):** parada global instantánea desde la app o el icono del *System Tray*, bloqueo automático de la carpeta **Spam/Junk** + carpetas ocultas por cuenta, límite configurable de envíos autónomos por hora, revisión obligatoria en borrador al enviar adjuntos, carpeta segura opcional para adjuntos salientes y defensa **anti-*prompt injection*** siempre activa.
 - **Área de notificación (iconos ocultos) y autoarranque silencioso MSIX:** minimizable junto al reloj de Windows con menú contextual nativo y `StartupTask` (`WolfWareMailBridgeStartup`, desactivable en 1 clic).
 - **Instalación MSIX Self-Contained (`win-x64` y `win-arm64`) sin dejar rastro:** empaqueta juntos la app WinUI 3 y el servidor MCP (`AppExecutionAlias` `wolfware-mail-bridge-mcp.exe`) + ZIP portable opcional, sumas `.sha256` y *attestations* (`actions/attest@v4`).
 - **Interfaz 100 % nativa Windows 11:** Fluent Design 2 (`MicaBackdrop Kind="BaseAlt"`, `Mica`, `DesktopAcrylicBackdrop`, barra de título `Tall`, `SettingsCard`, `NavigationView`, cero WebView), temas automáticos Claro / Oscuro / Alto Contraste e identidad visual oficial WolfWare.
@@ -61,9 +62,9 @@ flowchart LR
 | Proyecto | Target | Responsabilidad |
 | :--- | :--- | :--- |
 | `WolfWare.MailBridge.Core` | `net11.0` | Dominio, cuentas, almacén DPAPI, localización `.resx` (ES/EN), Autodiscover, MailKit `5.1.1`, gestor de 7 clientes IA, `LogScrubber` y actividad |
-| `WolfWare.MailBridge.McpServer` | `net11.0` | Servidor MCP `stdio` ultraligero (`ModelContextProtocol 2.5.0`, **22 herramientas**, 0 bytes en `stdout` fuera de JSON-RPC) |
-| `WolfWare.MailBridge.App` | `net11.0-windows10.0.26100.0` | Interfaz 100 % nativa WinUI 3 (`WindowsAppSDK 2.7.2`, `CommunityToolkit.WinUI 8.3`, MVVM), bandeja del sistema, `StartupTask`, Guía visual y empaquetado MSIX |
-| `WolfWare.MailBridge.Tests` | `net11.0` | Suite determinista `xunit.v3` (125+ tests sin red externa): seguridad, DPAPI, localización ES/EN, Autodiscover v2, 7 clientes IA, 22 herramientas MCP, activos Win32 y arquitectura |
+| `WolfWare.MailBridge.McpServer` | `net11.0` | Servidor MCP dual (`stdio` + `--http` Streamable HTTP sobre `127.0.0.1`, `ModelContextProtocol 2.5.0`, **24 herramientas**, 0 bytes en `stdout` fuera de JSON-RPC) |
+| `WolfWare.MailBridge.App` | `net11.0-windows10.0.26100.0` | Interfaz 100 % nativa WinUI 3 (`WindowsAppSDK 2.7.2`, `CommunityToolkit.WinUI 8.3`, MVVM), Fluent 2, bandeja del sistema con *Kill-Switch*, `StartupTask`, Guía visual y empaquetado MSIX |
+| `WolfWare.MailBridge.Tests` | `net11.0` | Suite determinista `xunit.v3` (130+ tests sin red externa): seguridad, DPAPI, localización ES/EN, Autodiscover v2, 7 clientes IA, 24 herramientas MCP, Streamable HTTP, adjuntos en RAM, activos Win32 y arquitectura |
 
 ---
 

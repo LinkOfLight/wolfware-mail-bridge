@@ -11,14 +11,19 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddMailBridgeCore(
         this IServiceCollection services,
-        AppDataPaths? paths = null)
+        AppDataPaths? paths = null,
+        MailExecutionOrigin executionOrigin = MailExecutionOrigin.DesktopApp)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(paths ?? new AppDataPaths());
+        services.AddSingleton(new MailExecutionContext(executionOrigin));
         services.AddSingleton<ICredentialProtector, DpapiCredentialProtector>();
         services.AddSingleton<AppPreferencesStore>();
+        services.AddSingleton<WebMcpTokenStore>();
+        services.AddSingleton<WebMcpClientProfileStore>();
+        services.AddSingleton<SendRateLimiter>();
         services.AddSingleton<AccountStore>();
         services.AddSingleton<ActivityLogStore>();
 

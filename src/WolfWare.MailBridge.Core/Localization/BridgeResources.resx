@@ -538,4 +538,109 @@
   <data name="PermPage_ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="PermPage_ThemeDark" xml:space="preserve"><value>Dark</value></data>
   <data name="PermPage_AppearanceUpdatedMsg" xml:space="preserve"><value>Visual appearance updated immediately.</value></data>
+
+  <!-- Core & App: Kill-Switch, Spam/Hidden Folders, Rate Limits, Attachments in RAM, Contacts & Web MCP -->
+  <data name="Perm_AiAccessGloballyPaused" xml:space="preserve"><value>AI access is currently paused by the emergency stop button in WolfWare Mail Bridge. Resume AI access from the app or Windows tray icon to continue.</value></data>
+  <data name="Perm_SpamFolderBlocked" xml:space="preserve"><value>Access to spam folder "{0}" is blocked for AI assistants for your security. You can change this setting per account in Permissions &amp; Activity.</value></data>
+  <data name="Perm_HiddenFolderBlocked" xml:space="preserve"><value>Folder "{0}" is marked as hidden for AI assistants in WolfWare Mail Bridge.</value></data>
+  <data name="Perm_ConfirmSendAttachments" xml:space="preserve"><value>This account requires human review before sending emails with attachments; a draft was saved for you to verify and send.</value></data>
+  <data name="Perm_SendRateLimitExceeded" xml:space="preserve"><value>The hourly safety limit ({0} autonomous sends per hour) has been reached for this account. Try again in about {1} minute(s) or adjust the limit in Permissions &amp; Activity.</value></data>
+  <data name="Attach_OutsideAllowedOutbox" xml:space="preserve"><value>Outgoing attachments are restricted to your approved folder ({0}). Place the file inside that folder before asking your AI to attach it.</value></data>
+  <data name="Attach_ReadEmpty" xml:space="preserve"><value>The attachment is empty (0 bytes).</value></data>
+  <data name="Attach_ImageTooLarge" xml:space="preserve"><value>The image exceeds the {0} MB in-memory preview limit. Use download_attachment to save it to your downloads folder instead.</value></data>
+  <data name="Attach_ReadUnsupported" xml:space="preserve"><value>Cannot extract readable text directly from "{0}" ({1}). Supported in-memory formats: PDF, Word (.docx), Excel (.xlsx), text/CSV/JSON/HTML, and PNG/JPEG/WebP/GIF images. Use download_attachment to save this file.</value></data>
+  <data name="Attach_PdfNoExtractableText" xml:space="preserve"><value>The PDF did not contain selectable text (it may be a scanned document).</value></data>
+  <data name="Attach_PdfReadFailed" xml:space="preserve"><value>Could not extract text from this PDF (it may be password-protected or corrupted).</value></data>
+  <data name="Attach_OfficeReadFailed" xml:space="preserve"><value>Could not read this Office document (it may be encrypted, corrupted, or exceed safety limits).</value></data>
+  <data name="Mail_ReadAttachmentSummary" xml:space="preserve"><value>Read attachment "{0}" in RAM from email #{1} ({2} bytes)</value></data>
+  <data name="Mail_SearchContactsSummary" xml:space="preserve"><value>Searched mailbox contacts ({0} contacts found)</value></data>
+  <data name="WebMcp_OriginRejected" xml:space="preserve"><value>Blocked HTTP request from an unauthorized browser origin.</value></data>
+  <data name="WebMcp_Unauthorized" xml:space="preserve"><value>Missing or invalid Bearer token for WolfWare Mail Bridge Streamable HTTP.</value></data>
+  <data name="WebMcp_ServerExeMissing" xml:space="preserve"><value>Could not locate WolfWare.MailBridge.McpServer.exe next to the application.</value></data>
+  <data name="WebMcp_StartFailed" xml:space="preserve"><value>Could not start the local Streamable HTTP bridge process.</value></data>
+  <data name="WebMcp_HealthFailed" xml:space="preserve"><value>The local bridge did not respond on 127.0.0.1:{0}. Check whether another application is already using that port.</value></data>
+  <data name="WebMcp_StartedMsg" xml:space="preserve"><value>Local Streamable HTTP bridge active at {0} (loopback only, Bearer token required).</value></data>
+  <data name="WebMcp_StoppedMsg" xml:space="preserve"><value>Local Streamable HTTP bridge stopped.</value></data>
+  <data name="Tray_MenuPauseAi" xml:space="preserve"><value>Stop AI access (emergency pause)</value></data>
+  <data name="Tray_MenuResumeAi" xml:space="preserve"><value>Resume AI access</value></data>
+  <data name="Tray_TooltipPaused" xml:space="preserve"><value>WolfWare Mail Bridge — AI access PAUSED</value></data>
+  <data name="Shell_AiPausedBannerTitle" xml:space="preserve"><value>AI access paused</value></data>
+  <data name="Shell_AiPausedBannerMsg" xml:space="preserve"><value>Emergency stop is active: all AI assistants are blocked from reading or sending mail. You can still use this desktop app normally.</value></data>
+  <data name="Shell_AiPausedResumeBtn" xml:space="preserve"><value>Resume AI access</value></data>
+  <data name="PermPage_KillSwitchSection" xml:space="preserve"><value>Global safety &amp; emergency controls</value></data>
+  <data name="PermPage_KillSwitchHeader" xml:space="preserve"><value>Stop all AI access immediately</value></data>
+  <data name="PermPage_KillSwitchDesc" xml:space="preserve"><value>Instantly pauses every MCP tool (local stdio and web HTTP) across all mailboxes without deleting accounts or settings.</value></data>
+  <data name="PermPage_KillSwitchStopBtn" xml:space="preserve"><value>Stop AI access</value></data>
+  <data name="PermPage_KillSwitchResumeBtn" xml:space="preserve"><value>Resume AI access</value></data>
+  <data name="PermPage_KillSwitchPausedMsg" xml:space="preserve"><value>Emergency stop enabled: all AI assistants are now blocked until you resume access.</value></data>
+  <data name="PermPage_KillSwitchResumedMsg" xml:space="preserve"><value>AI access resumed according to each account's permissions.</value></data>
+  <data name="PermPage_OutboxHeader" xml:space="preserve"><value>Restrict outgoing AI attachments to a safe folder</value></data>
+  <data name="PermPage_OutboxDesc" xml:space="preserve"><value>When enabled, AIs can only attach local files placed inside the approved folder below (extra protection against accidental file sharing).</value></data>
+  <data name="PermPage_OutboxFolderHeader" xml:space="preserve"><value>Approved outgoing attachments folder</value></data>
+  <data name="PermPage_OutboxFolderDesc" xml:space="preserve"><value>Leave default or choose any local folder on your PC for files you want AIs to be able to attach.</value></data>
+  <data name="PermPage_OutboxOpenFolderBtn" xml:space="preserve"><value>Open folder</value></data>
+  <data name="PermPage_OutboxSaveBtn" xml:space="preserve"><value>Save folder</value></data>
+  <data name="PermPage_OutboxSavedMsg" xml:space="preserve"><value>Outgoing attachments safety rule saved.</value></data>
+  <data name="PermPage_BlockSpamHeader" xml:space="preserve"><value>Block Spam / Junk folder for AIs</value></data>
+  <data name="PermPage_BlockSpamDesc" xml:space="preserve"><value>Hides and blocks Junk/Spam mail from AI assistants (recommended to prevent hidden prompt-injection attacks).</value></data>
+  <data name="PermPage_HiddenFoldersHeader" xml:space="preserve"><value>Hidden folders for AIs</value></data>
+  <data name="PermPage_HiddenFoldersDesc" xml:space="preserve"><value>Optional comma-separated folder names hidden from all AI tools (e.g. Banking, Payroll, Private).</value></data>
+  <data name="PermPage_HiddenFoldersPlaceholder" xml:space="preserve"><value>e.g. Banking, Payroll, Private</value></data>
+  <data name="PermPage_RateLimitHeader" xml:space="preserve"><value>Max autonomous sends per hour</value></data>
+  <data name="PermPage_RateLimitDesc" xml:space="preserve"><value>Hourly safety cap for direct AI sending in autonomous mode (0 = unlimited; recommended: 10).</value></data>
+  <data name="PermPage_AttachConfirmHeader" xml:space="preserve"><value>Require draft review when sending attachments</value></data>
+  <data name="PermPage_AttachConfirmDesc" xml:space="preserve"><value>Even in Full Autonomous Mode, outgoing emails with file attachments are saved as drafts for human review.</value></data>
+  <data name="AiPage_WebTitle" xml:space="preserve"><value>Connect web AIs (ChatGPT Web, Claude.ai &amp; remote MCP)</value></data>
+  <data name="AiPage_WebCardHeader" xml:space="preserve"><value>Local Streamable HTTP bridge (127.0.0.1 only + DPAPI Bearer token)</value></data>
+  <data name="AiPage_WebCardDesc" xml:space="preserve"><value>Turn this on only when connecting chatgpt.com or claude.ai through a secure outbound tunnel. Your email passwords never leave Windows.</value></data>
+  <data name="AiPage_WebStatusRunning" xml:space="preserve"><value>Running locally on {0}</value></data>
+  <data name="AiPage_WebStatusStopped" xml:space="preserve"><value>Stopped (off by default)</value></data>
+  <data name="AiPage_WebPortHeader" xml:space="preserve"><value>Local loopback port (127.0.0.1)</value></data>
+  <data name="AiPage_WebPortDesc" xml:space="preserve"><value>Listens exclusively on your own PC (1024–65535) and opens zero external router ports.</value></data>
+  <data name="AiPage_WebTokenHeader" xml:space="preserve"><value>Bearer access token (Windows DPAPI protected)</value></data>
+  <data name="AiPage_WebTokenDesc" xml:space="preserve"><value>Required on every /mcp request. Copy it into your web AI connector or rotate it in 1 click anytime.</value></data>
+  <data name="AiPage_WebCopyEndpoint" xml:space="preserve"><value>Copy local URL</value></data>
+  <data name="AiPage_WebCopyToken" xml:space="preserve"><value>Copy token</value></data>
+  <data name="AiPage_WebRotateToken" xml:space="preserve"><value>Rotate token</value></data>
+  <data name="AiPage_WebTokenRotatedMsg" xml:space="preserve"><value>A new Bearer token was generated and saved securely. Update your web connector with the new token.</value></data>
+  <data name="AiPage_WebChatGptHeader" xml:space="preserve"><value>ChatGPT Web (chatgpt.com) — OpenAI Secure MCP Tunnel</value></data>
+  <data name="AiPage_WebChatGptDesc" xml:space="preserve"><value>Run OpenAI's official outbound tunnel-client (zero inbound ports) and enter your Tunnel ID in ChatGPT Workspace / Developer custom apps.</value></data>
+  <data name="AiPage_WebClaudeHeader" xml:space="preserve"><value>Claude.ai Web — Custom Connector via Cloudflare Tunnel</value></data>
+  <data name="AiPage_WebClaudeDesc" xml:space="preserve"><value>Create a temporary HTTPS tunnel with cloudflared, append /mcp to the generated URL, and paste your Bearer token in Claude.ai → Connectors.</value></data>
+  <data name="AiPage_WebHttpJsonHeader" xml:space="preserve"><value>Streamable HTTP configuration (universal JSON)</value></data>
+  <data name="AiPage_WebHttpJsonDesc" xml:space="preserve"><value>Ready-to-paste snippet for MCP clients that connect over Streamable HTTP.</value></data>
+  <data name="AiPage_WebCopyOpenAiCmd" xml:space="preserve"><value>Copy OpenAI command</value></data>
+  <data name="AiPage_WebCopyCloudflareCmd" xml:space="preserve"><value>Copy Cloudflare command</value></data>
+  <data name="AiPage_WebCopyHttpJson" xml:space="preserve"><value>Copy HTTP JSON</value></data>
+  <data name="WebMcp_ProfileNameRequired" xml:space="preserve"><value>Enter a name for this user or device access profile (for example: Victor — Mobile).</value></data>
+  <data name="WebMcp_ProfileAccountRequired" xml:space="preserve"><value>Select at least one email account for this access profile.</value></data>
+  <data name="WebMcp_ProfileNotFound" xml:space="preserve"><value>The selected access profile could not be found.</value></data>
+  <data name="WebMcp_OAuthPageTitle" xml:space="preserve"><value>Authorize web or mobile AI access</value></data>
+  <data name="WebMcp_OAuthPageSubtitle" xml:space="preserve"><value>Enter your personal WolfWare Mail Bridge access code. Only the mailbox(es) assigned to your code will be accessible.</value></data>
+  <data name="WebMcp_OAuthCodeLabel" xml:space="preserve"><value>Personal access code</value></data>
+  <data name="WebMcp_OAuthSubmitBtn" xml:space="preserve"><value>Authorize connection</value></data>
+  <data name="WebMcp_OAuthFooterNote" xml:space="preserve"><value>Credentials stay encrypted locally in Windows DPAPI. You can revoke this access in 1 click anytime.</value></data>
+  <data name="WebMcp_OAuthCsrfError" xml:space="preserve"><value>Security validation expired. Please submit your personal access code again.</value></data>
+  <data name="WebMcp_OAuthInvalidCode" xml:space="preserve"><value>Invalid or paused access code. Check your code in WolfWare Mail Bridge and try again.</value></data>
+  <data name="AiPage_WebPublicUrlHeader" xml:space="preserve"><value>Public HTTPS tunnel URL (optional for OAuth 2.1 web/mobile)</value></data>
+  <data name="AiPage_WebPublicUrlDesc" xml:space="preserve"><value>If you use a named Cloudflare Tunnel or custom HTTPS domain (e.g. https://mail-mcp.example.com), save it here so ChatGPT and Claude mobile/web discover OAuth 2.1 automatically.</value></data>
+  <data name="AiPage_WebPublicUrlPlaceholder" xml:space="preserve"><value>https://mail-mcp.example.com</value></data>
+  <data name="AiPage_WebPublicUrlSaveBtn" xml:space="preserve"><value>Save URL</value></data>
+  <data name="AiPage_WebPublicUrlSavedMsg" xml:space="preserve"><value>Public HTTPS URL saved for OAuth 2.1 discovery.</value></data>
+  <data name="AiPage_WebPublicUrlInvalidMsg" xml:space="preserve"><value>Enter a valid https:// URL (without credentials) or leave it blank to detect automatically.</value></data>
+  <data name="AiPage_WebUsersHeader" xml:space="preserve"><value>Per-user / device access codes (strict mailbox isolation)</value></data>
+  <data name="AiPage_WebUsersDesc" xml:space="preserve"><value>Create an isolated access code for each person (e.g. Victor on mobile, Maria on desktop/web). Each code works for OAuth 2.1 login on ChatGPT &amp; Claude web/mobile and ONLY exposes their assigned mailbox.</value></data>
+  <data name="AiPage_WebUserNamePlaceholder" xml:space="preserve"><value>Name (e.g. Victor — Mobile)</value></data>
+  <data name="AiPage_WebUserAllAccounts" xml:space="preserve"><value>All configured accounts (owner)</value></data>
+  <data name="AiPage_WebUserCreateBtn" xml:space="preserve"><value>Create access</value></data>
+  <data name="AiPage_WebUserCreatedMsg" xml:space="preserve"><value>Access created for "{0}" and personal access code copied to your clipboard.</value></data>
+  <data name="AiPage_WebUserCopyCodeBtn" xml:space="preserve"><value>Copy code</value></data>
+  <data name="AiPage_WebUserRotateBtn" xml:space="preserve"><value>Rotate</value></data>
+  <data name="AiPage_WebUserPauseBtn" xml:space="preserve"><value>Pause</value></data>
+  <data name="AiPage_WebUserResumeBtn" xml:space="preserve"><value>Resume</value></data>
+  <data name="AiPage_WebUserDeleteBtn" xml:space="preserve"><value>Delete</value></data>
+  <data name="AiPage_WebUserNoProfiles" xml:space="preserve"><value>No per-user access codes created yet. Add one above so each person only accesses their own mailbox from web or mobile.</value></data>
+  <data name="AiPage_WebUserStatusActive" xml:space="preserve"><value>Active</value></data>
+  <data name="AiPage_WebUserStatusPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="AiPage_WebUserScopeAll" xml:space="preserve"><value>All accounts</value></data>
 </root>

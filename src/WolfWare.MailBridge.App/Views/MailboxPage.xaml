@@ -21,11 +21,21 @@
       <TextBlock Text="{x:Bind Text.MailboxSubtitle, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
     </StackPanel>
 
-    <Border Grid.Row="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="12,8">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <FontIcon Glyph="&#xE946;" FontSize="14" Foreground="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" />
-        <TextBlock Text="{x:Bind Text.MailboxRamGuideBanner, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
-      </StackPanel>
+    <Border
+      Grid.Row="1"
+      Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+      BorderThickness="1"
+      CornerRadius="8"
+      Padding="12,10">
+      <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <FontIcon Grid.Column="0" Glyph="&#xE946;" FontSize="14" Foreground="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Text.MailboxRamGuideBanner, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+      </Grid>
     </Border>
 
     <InfoBar

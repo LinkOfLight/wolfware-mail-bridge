@@ -26,7 +26,8 @@ public static partial class MimeMessageBuilder
     public static MimeMessage BuildMessage(
         MailAccount account,
         DraftRequest request,
-        string? protectedRootDirectory = null)
+        string? protectedRootDirectory = null,
+        string? allowedOutgoingAttachmentsDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(request);
@@ -76,7 +77,11 @@ public static partial class MimeMessageBuilder
             long totalAttachmentBytes = 0;
             foreach (string rawPath in request.AttachmentPaths)
             {
-                string safePath = AttachmentPathGuard.ValidateLocalUploadAttachmentPath(rawPath, protectedRootDirectory);
+                string safePath = AttachmentPathGuard.ValidateLocalUploadAttachmentPath(
+                    rawPath,
+                    protectedRootDirectory,
+                    AttachmentPathGuard.DefaultMaxAttachmentBytes,
+                    allowedOutgoingAttachmentsDirectory);
                 // Apertura única de FileStream (elimina ventana TOCTOU entre comprobación de tamaño y lectura)
                 using FileStream stream = new(safePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                 if (stream.Length > AttachmentPathGuard.DefaultMaxAttachmentBytes)

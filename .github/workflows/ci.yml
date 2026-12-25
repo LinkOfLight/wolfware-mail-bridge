@@ -15,10 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  guardrails:
+    name: Fast Security, AppSec & Brand Kit Guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Run Repository Guardrails
+        shell: pwsh
+        run: ./scripts/Test-RepoGuardrails.ps1
+
   build-and-test:
-    name: Build, Security Audit, Tests & MSIX Verification (Windows)
+    name: Build, Security Audit & Tests (Windows x64)
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
 
     env:
       DOTNET_NOLOGO: true
@@ -35,13 +48,6 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Print Toolchain Info
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          dotnet --info
-
       - name: Cache NuGet Packages
         uses: actions/cache@v6
         with:
@@ -50,7 +56,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      - name: Restore Solution (x64)
+      - name: Restore Solution (x64 + NuGet Audit)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -98,7 +104,7 @@ jobs:
             exit $exit
           }
           if ($joined -match 'Skipped:\s*([1-9]\d*)') {
-            Write-Host "::error::Se detectaron pruebas omitidas silenciosamente (Skipped=$($Matches[1])). Regla 4 WolfWare: 0 skips."
+            Write-Host "::error::Se detectaron pruebas omitidas silenciosamente (Skipped=$($Matches[1])). 0 skips permitidos."
             exit 1
           }
 
@@ -119,139 +125,166 @@ jobs:
             exit 1
           }
 
-      - name: Verify Shared-Runtime MSIX Packages (win-x64 & win-arm64)
+  verify-packages:
+    name: Verify Shared-Runtime MSIX & Smoke (${{ matrix.rid }})
+    needs: [guardrails, build-and-test]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            rid: win-x64
+            verify_portable: true
+          - arch: ARM64
+            rid: win-arm64
+            verify_portable: false
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Cache NuGet Packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Verify Shared-Runtime MSIX (${{ matrix.rid }})
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-          foreach ($target in @(
-            @{ Arch = 'x64';   Rid = 'win-x64' },
-            @{ Arch = 'ARM64'; Rid = 'win-arm64' }
-          )) {
-            $arch = $target.Arch
-            $rid = $target.Rid
-            $mcpFull = Join-Path $PWD "dist\mcp-full\$rid"
-            $mcpDelta = Join-Path $PWD "dist\mcp-delta\$rid"
-            $msixDir = (Join-Path $PWD "dist\msix-$rid") + "\"
-            New-Item -ItemType Directory -Force -Path $mcpFull, $msixDir | Out-Null
+          $arch = '${{ matrix.arch }}'
+          $rid = '${{ matrix.rid }}'
+          $mcpFull = Join-Path $PWD "dist\mcp-full\$rid"
+          $mcpDelta = Join-Path $PWD "dist\mcp-delta\$rid"
+          $msixDir = (Join-Path $PWD "dist\msix-$rid") + "\"
+          New-Item -ItemType Directory -Force -Path $mcpFull, $msixDir | Out-Null
 
-            # 1. Publicar McpServer self-contained para obtener su apphost, deps.json y runtimeconfig.json con includedFrameworks
-            $pubOut = & dotnet publish src/WolfWare.MailBridge.McpServer/WolfWare.MailBridge.McpServer.csproj `
-              -c Release -r $rid --self-contained true `
-              -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
-              -o $mcpFull 2>&1
-            $exit = $LASTEXITCODE
-            $pubOut | ForEach-Object { Write-Host $_ }
-            if ($exit -ne 0) {
-              Write-Host "::error::Error publicando McpServer self-contained $rid."
-              exit $exit
+          # 1. Publicar McpServer self-contained (stdio + Streamable HTTP)
+          $pubOut = & dotnet publish src/WolfWare.MailBridge.McpServer/WolfWare.MailBridge.McpServer.csproj `
+            -c Release -r $rid --self-contained true `
+            -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
+            -o $mcpFull 2>&1
+          $exit = $LASTEXITCODE
+          $pubOut | ForEach-Object { Write-Host $_ }
+          if ($exit -ne 0) {
+            Write-Host "::error::Error publicando McpServer self-contained $rid."
+            exit $exit
+          }
+
+          # 2. Compilar App base self-contained para deduplicar runtime .NET 11 compartido
+          $baseOut = & dotnet build src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
+            -c Release -p:Platform=$arch -p:RuntimeIdentifier=$rid -p:SelfContained=true `
+            -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
+            -p:GenerateAppxPackageOnBuild=false 2>&1
+          $exit = $LASTEXITCODE
+          if ($exit -ne 0) {
+            $baseOut | ForEach-Object { Write-Host $_ }
+            exit $exit
+          }
+
+          $appBinDir = Join-Path $PWD "src\WolfWare.MailBridge.App\bin\$arch\Release\net11.0-windows10.0.26100.0\$rid"
+          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $appBinDir -OutputDeltaDir $mcpDelta
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # 3. Empaquetar MSIX reutilizando obj/ sin volver a restaurar
+          $msixOut = & dotnet build src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
+            -c Release -p:Platform=$arch -p:RuntimeIdentifier=$rid -p:SelfContained=true --no-restore `
+            -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
+            -p:GenerateAppxPackageOnBuild=true `
+            -p:AppxPackageSigningEnabled=false `
+            -p:UapAppxPackageBuildMode=SideloadOnly `
+            -p:AppxPackageDir="$msixDir" `
+            -p:McpServerPayloadDir="$mcpDelta" 2>&1
+          $exit = $LASTEXITCODE
+          foreach ($line in $msixOut) {
+            $text = $line.ToString()
+            Write-Host $text
+            if ($exit -ne 0 -and $text -match '(?i)\b(error\s+[A-Z0-9]+|APPX\d{4}|PRI\d{4}|MSB\d{4}|WMC\d{4}|CS\d{4}|CA\d{4})\b') {
+              Write-Host "::error::$text"
             }
+          }
+          if ($exit -ne 0) { exit $exit }
 
-            # 2. Compilar App base self-contained para calcular el delta real sin duplicar el runtime .NET 11
-            $baseOut = & dotnet build src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
-              -c Release -p:Platform=$arch -p:RuntimeIdentifier=$rid -p:SelfContained=true `
-              -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
-              -p:GenerateAppxPackageOnBuild=false 2>&1
-            $exit = $LASTEXITCODE
-            if ($exit -ne 0) {
-              $baseOut | ForEach-Object { Write-Host $_ }
-              exit $exit
-            }
+          $msixFile = Get-ChildItem -Path $msixDir -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msixFile) {
+            Write-Host "::error::No se generó el archivo .msix esperado para $rid."
+            exit 1
+          }
 
-            $appBinDir = Join-Path $PWD "src\WolfWare.MailBridge.App\bin\$arch\Release\net11.0-windows10.0.26100.0\$rid"
-            & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $appBinDir -OutputDeltaDir $mcpDelta
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-            # 3. Empaquetar MSIX compartiendo el único runtime .NET 11 en raíz
-            $msixOut = & dotnet build src/WolfWare.MailBridge.App/WolfWare.MailBridge.App.csproj `
-              -c Release -p:Platform=$arch -p:RuntimeIdentifier=$rid -p:SelfContained=true `
-              -p:DebugSymbols=false -p:DebugType=None -p:CopyOutputSymbolsToPublishDirectory=false `
-              -p:GenerateAppxPackageOnBuild=true `
-              -p:AppxPackageSigningEnabled=false `
-              -p:UapAppxPackageBuildMode=SideloadOnly `
-              -p:AppxPackageDir="$msixDir" `
-              -p:McpServerPayloadDir="$mcpDelta" 2>&1
-            $exit = $LASTEXITCODE
-            foreach ($line in $msixOut) {
-              $text = $line.ToString()
-              Write-Host $text
-              if ($exit -ne 0 -and $text -match '(?i)\b(error\s+[A-Z0-9]+|APPX\d{4}|PRI\d{4}|MSB\d{4}|WMC\d{4}|CS\d{4}|CA\d{4})\b') {
-                Write-Host "::error::$text"
+          $sizeMb = [math]::Round($msixFile.Length / 1MB, 2)
+          Write-Host "MSIX $rid generado (runtime compartido): $($msixFile.FullName) ($sizeMb MB)"
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msixFile.FullName)
+          try {
+            $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+            foreach ($required in @(
+              'WolfWare.MailBridge.App.exe',
+              'WolfWare.MailBridge.McpServer.exe',
+              'WolfWare.MailBridge.McpServer.runtimeconfig.json',
+              'Assets/AppIcon.ico',
+              'es/WolfWare.MailBridge.Core.resources.dll',
+              'LICENSE',
+              'NOTICE',
+              'AppxManifest.xml'
+            )) {
+              if (-not ($entries -contains $required)) {
+                Write-Host "::error::Falta archivo crítico dentro del paquete MSIX ($rid): $required"
+                exit 1
               }
             }
-            if ($exit -ne 0) { exit $exit }
 
-            $msixFile = Get-ChildItem -Path $msixDir -Recurse -Filter *.msix | Select-Object -First 1
-            if (-not $msixFile) {
-              Write-Host "::error::No se generó el archivo .msix esperado para $rid en $msixDir."
+            $pdbs = @($entries | Where-Object { $_ -match '\.pdb$' })
+            if ($pdbs.Count -gt 0) {
+              Write-Host "::error::Se detectaron símbolos .pdb dentro del paquete MSIX ($rid): $($pdbs -join ', ')"
               exit 1
             }
 
-            $sizeMb = [math]::Round($msixFile.Length / 1MB, 2)
-            Write-Host "MSIX $rid generado (runtime compartido): $($msixFile.FullName) ($sizeMb MB)"
-            $zip = [System.IO.Compression.ZipFile]::OpenRead($msixFile.FullName)
-            try {
-              $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
-              foreach ($required in @(
-                'WolfWare.MailBridge.App.exe',
-                'WolfWare.MailBridge.McpServer.exe',
-                'WolfWare.MailBridge.McpServer.runtimeconfig.json',
-                'Assets/AppIcon.ico',
-                'es/WolfWare.MailBridge.Core.resources.dll',
-                'LICENSE',
-                'NOTICE',
-                'AppxManifest.xml'
-              )) {
-                if (-not ($entries -contains $required)) {
-                  Write-Host "::error::Falta archivo crítico dentro del paquete MSIX ($rid): $required"
-                  exit 1
-                }
-              }
+            $manifestEntry = $zip.GetEntry('AppxManifest.xml')
+            $reader = New-Object System.IO.StreamReader($manifestEntry.Open())
+            $manifestXml = $reader.ReadToEnd()
+            $reader.Dispose()
 
-              $pdbs = @($entries | Where-Object { $_ -match '\.pdb$' })
-              if ($pdbs.Count -gt 0) {
-                Write-Host "::error::Se detectaron símbolos .pdb dentro del paquete MSIX ($rid): $($pdbs -join ', ')"
+            foreach ($token in @(
+              'wolfware-mail-bridge-mcp.exe',
+              'Subsystem="console"',
+              'WolfWareMailBridgeStartup',
+              'WolfWare.MailBridge.App.exe',
+              'WolfWare.MailBridge.McpServer.exe',
+              'unvirtualizedResources',
+              '$(KnownFolder:RoamingAppData)\Claude',
+              '$(KnownFolder:RoamingAppData)\Code'
+            )) {
+              if ($manifestXml -notmatch [regex]::Escape($token)) {
+                Write-Host "::error::AppxManifest.xml dentro del MSIX ($rid) no contiene '$token'."
                 exit 1
               }
-
-              if ($rid -eq 'win-x64') {
-                Write-Host "Top 12 entradas más pesadas en MSIX win-x64 (comprimido):"
-                $zip.Entries | Sort-Object CompressedLength -Descending | Select-Object -First 12 | ForEach-Object {
-                  Write-Host ("  {0,6:N2} MB (raw {1,6:N2} MB)  {2}" -f ($_.CompressedLength / 1MB), ($_.Length / 1MB), $_.FullName)
-                }
-              }
-
-              $manifestEntry = $zip.GetEntry('AppxManifest.xml')
-              $reader = New-Object System.IO.StreamReader($manifestEntry.Open())
-              $manifestXml = $reader.ReadToEnd()
-              $reader.Dispose()
-
-              foreach ($token in @(
-                'wolfware-mail-bridge-mcp.exe',
-                'Subsystem="console"',
-                'WolfWareMailBridgeStartup',
-                'WolfWare.MailBridge.App.exe',
-                'WolfWare.MailBridge.McpServer.exe',
-                'unvirtualizedResources',
-                '$(KnownFolder:RoamingAppData)\Claude',
-                '$(KnownFolder:RoamingAppData)\Code'
-              )) {
-                if ($manifestXml -notmatch [regex]::Escape($token)) {
-                  Write-Host "::error::AppxManifest.xml dentro del MSIX ($rid) no contiene '$token'."
-                  exit 1
-                }
-              }
-              Write-Host "Verificación interna del MSIX ($rid): OK ($sizeMb MB)."
-              $ridKey = $rid.Replace('-', '_')
-              "msix_${ridKey}_mb=$sizeMb" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
             }
-            finally {
-              $zip.Dispose()
-            }
+
+            "msix_mb=$sizeMb" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          finally {
+            $zip.Dispose()
           }
 
-      - name: Verify Shared-Runtime Portable Publish, PE Headers & Live MCP Smoke Test (win-x64)
+      - name: Verify Shared-Runtime Portable, PE Headers & Dual MCP Smoke (stdio + Streamable HTTP)
+        if: matrix.verify_portable == true
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -276,12 +309,10 @@ jobs:
           }
           if ($exit -ne 0) { exit $exit }
 
-          # Inyectar solo los archivos únicos de McpServer compartiendo el runtime .NET 11 de la App
           & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item -Path "$mcpPortableDelta\*" -Destination $portableStage -Recurse -Force
 
-          # Purgar carpetas de idiomas nativos no usados (conservar únicamente en/en-US y es/es-ES)
           $keepCultures = @('en', 'en-us', 'es', 'es-es')
           Get-ChildItem -LiteralPath $portableStage -Directory | ForEach-Object {
             $name = $_.Name.ToLowerInvariant()
@@ -299,7 +330,7 @@ jobs:
             'LICENSE',
             'NOTICE'
           )) {
-            if (-not (Test-Path (Join-Path $portableStage $required))) {
+            if (-not (Test-Path -LiteralPath (Join-Path $portableStage $required))) {
               Write-Host "::error::Falta archivo crítico en la publicación Portable: $required"
               exit 1
             }
@@ -311,14 +342,13 @@ jobs:
             exit 1
           }
 
-          # Verificación PE fail-closed (arquitectura exacta AMD64 0x8664)
           & .\scripts\Verify-PeArchitecture.ps1 -FilePath (Join-Path $portableStage 'WolfWare.MailBridge.App.exe') -ExpectedRid 'win-x64'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\scripts\Verify-PeArchitecture.ps1 -FilePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe') -ExpectedRid 'win-x64'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          # Prueba real de arranque MCP stdio desde la carpeta con runtime compartido (0 dependencias faltantes)
-          & .\scripts\Test-McpSmoke.ps1 -ExePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe')
+          # Smoke real de ambos transportes (stdio + Streamable HTTP loopback fail-closed) sobre el runtime compartido
+          & .\scripts\Test-McpSmoke.ps1 -ExePath (Join-Path $portableStage 'WolfWare.MailBridge.McpServer.exe') -VerifyHttpBridge
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $zipPath = Join-Path $PWD "dist\ci-portable-win-x64.zip"
@@ -330,76 +360,20 @@ jobs:
             [System.IO.Compression.CompressionLevel]::SmallestSize,
             $false)
           $zipMb = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-          "portable_x64_mb=$zipMb" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "Verificación Portable win-x64: OK ($zipMb MB comprimido SmallestSize, PE AMD64 verificado, MCP stdio smoke PASS)."
+          "portable_mb=$zipMb" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Verificación Portable win-x64: OK ($zipMb MB SmallestSize, PE AMD64 + stdio + Streamable HTTP PASS)."
 
-      - name: Verify Zero Secrets, Anti-Masking, Fail-Closed TLS, WebView & Brand Kit Guardrails
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $failed = $false
-          $trackedSrc = git ls-files src | Where-Object { $_ -match '\.(cs|xaml|xml|json|svg|csproj|resx|appxmanifest)$' }
-          foreach ($rel in $trackedSrc) {
-            $content = Get-Content -LiteralPath $rel -Raw
-            $ext = [System.IO.Path]::GetExtension($rel)
-            if ($content -match '(-----BEGIN [A-Z ]*PRIVATE KEY-----|sk_live_[0-9a-zA-Z]{24,}|rk_live_[0-9a-zA-Z]{24,}|ghp_[0-9a-zA-Z]{36}|github_pat_[0-9a-zA-Z_]{40,})') {
-              Write-Host "::error::Secreto o clave privada detectada en $rel"
-              $failed = $true
-            }
-            if ($ext -eq '.cs' -and $content -match 'catch\s*(\([^)]*\))?\s*\{\s*\}') {
-              Write-Host "::error::Bloque catch vacío prohibido en $rel"
-              $failed = $true
-            }
-            if ($ext -eq '.cs' -and $content -match '#pragma\s+warning\s+disable') {
-              Write-Host "::error::Enmascaramiento #pragma warning disable prohibido en $rel"
-              $failed = $true
-            }
-            if ($ext -eq '.cs' -and $content -match '(ServerCertificateValidationCallback|SecureSocketOptions\.None|SecureSocketOptions\.StartTlsWhenAvailable)') {
-              Write-Host "::error::Degradación o bypass TLS prohibido (fail-closed) en $rel"
-              $failed = $true
-            }
-            if ($ext -eq '.csproj' -and $content -match '<NoWarn>') {
-              Write-Host "::error::Enmascaramiento <NoWarn> prohibido en $rel"
-              $failed = $true
-            }
-            if ($content -match '(?i)#(1FDE82|2563EB|38BDF8|2EA3F2|5F45EA)\b') {
-              Write-Host "::error::Color prohibido del Brand Kit v3.1 detectado en $rel"
-              $failed = $true
-            }
-            if ($rel -like 'src/WolfWare.MailBridge.App/*' -and ($ext -in '.cs', '.xaml', '.csproj') -and $content -match '(?i)\bWebView2?\b') {
-              Write-Host "::error::WebView prohibido en la interfaz nativa WinUI 3 ($rel)"
-              $failed = $true
-            }
-          }
-
-          foreach ($props in @('Directory.Build.props', 'Directory.Packages.props')) {
-            if ((Test-Path $props) -and ((Get-Content -LiteralPath $props -Raw) -match '<NoWarn>')) {
-              Write-Host "::error::Enmascaramiento <NoWarn> prohibido en $props"
-              $failed = $true
-            }
-          }
-
-          $trackedBrand = git ls-files assets/brand | Where-Object { $_ -match '\.(svg|json|css)$' }
-          foreach ($rel in $trackedBrand) {
-            if ((Get-Content -LiteralPath $rel -Raw) -match '(?i)#(1FDE82|2563EB|38BDF8|2EA3F2|5F45EA)\b') {
-              Write-Host "::error::Color prohibido del Brand Kit v3.1 detectado en $rel"
-              $failed = $true
-            }
-          }
-
-          if ($failed) { exit 1 }
-
-      - name: Publish WolfWare Quality Summary
+      - name: Publish Package Summary (${{ matrix.rid }})
         if: always()
         shell: pwsh
         run: |
-          @(
-            '### WolfWare Mail Bridge — CI Summary'
-            '| Gate | Estándar |'
-            '| :--- | :--- |'
-            '| Plataforma & SDK | `windows-latest` · `.NET 11` (C# 15) · `WindowsAppSDK 2.7.2` |'
-            '| Calidad | `TreatWarningsAsErrors=true` · `Nullable=enable` · `AnalysisLevel=latest-recommended` |'
-            '| Empaquetado | Runtime `.NET 11` compartido (`App`+`McpServer`), solo ES/EN, MSIX `x64` (`' + $env:msix_win_x64_mb + '` MB) / `ARM64` (`' + $env:msix_win_arm64_mb + '` MB) + Portable `x64` (`' + $env:portable_x64_mb + '` MB) + PE & MCP Smoke Test |'
-            '| Pruebas & Seguridad | `xunit.v3` (0 skips) · NuGet `--vulnerable`/`--deprecated` · Brand Kit / AppSec / ES-EN |'
-            '| Estado Global | **${{ job.status }}** |'
-          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $rows = @(
+            ('### Package Verification — `{0}`' -f '${{ matrix.rid }}')
+            '| Artefacto | Tamaño | Estado |'
+            '| :--- | ---: | :--- |'
+            ('| MSIX (`{0}`) | **{1} MB** | **{2}** |' -f '${{ matrix.rid }}', $env:msix_mb, '${{ job.status }}')
+          )
+          if ('${{ matrix.verify_portable }}' -eq 'true') {
+            $rows += ('| Portable ZIP (`win-x64`) + Dual MCP Smoke (`stdio` + `HTTP`) | **{0} MB** | **{1}** |' -f $env:portable_mb, '${{ job.status }}')
+          }
+          $rows | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

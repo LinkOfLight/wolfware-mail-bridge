@@ -8,17 +8,42 @@ public interface IMailReadService
 
     Task<EmailSearchResult> SearchEmailsAsync(EmailSearchQuery query, string? accountSelector = null, CancellationToken cancellationToken = default);
 
-    Task<EmailDetailDto> GetEmailAsync(string folder, uint uid, string? accountSelector = null, CancellationToken cancellationToken = default);
+    Task<EmailDetailDto> GetEmailAsync(
+        string folder,
+        uint uid,
+        string? accountSelector = null,
+        int? maxChars = null,
+        CancellationToken cancellationToken = default);
 
-    Task<EmailThreadDto> GetThreadAsync(string folder, uint uid, string? accountSelector = null, CancellationToken cancellationToken = default);
+    Task<EmailThreadDto> GetThreadAsync(
+        string folder,
+        uint uid,
+        string? accountSelector = null,
+        int? maxMessages = null,
+        int? maxCharsPerMessage = null,
+        CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<AttachmentInfoDto>> ListAttachmentsAsync(string folder, uint uid, string? accountSelector = null, CancellationToken cancellationToken = default);
+
+    Task<ReadAttachmentResultDto> ReadAttachmentAsync(
+        string folder,
+        uint uid,
+        string attachmentNameOrPartId,
+        int? maxChars = null,
+        string? accountSelector = null,
+        CancellationToken cancellationToken = default);
 
     Task<DownloadedAttachmentDto> DownloadAttachmentAsync(
         string folder,
         uint uid,
         string attachmentNameOrPartId,
         string? destinationDirectory = null,
+        string? accountSelector = null,
+        CancellationToken cancellationToken = default);
+
+    Task<ContactSearchResult> SearchContactsAsync(
+        string? query = null,
+        int limit = 25,
         string? accountSelector = null,
         CancellationToken cancellationToken = default);
 }

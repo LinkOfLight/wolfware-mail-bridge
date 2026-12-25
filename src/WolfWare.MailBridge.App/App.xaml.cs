@@ -26,10 +26,11 @@ public sealed partial class App : Application, IDisposable
         UnhandledException += OnAppUnhandledException;
 
         ServiceCollection serviceCollection = new();
-        serviceCollection.AddMailBridgeCore();
+        serviceCollection.AddMailBridgeCore(executionOrigin: MailExecutionOrigin.DesktopApp);
         serviceCollection.AddSingleton<UiText>();
         serviceCollection.AddSingleton<DialogGate>();
         serviceCollection.AddSingleton<StartupTaskService>();
+        serviceCollection.AddSingleton<WebMcpBridgeManager>();
         serviceCollection.AddSingleton<AccountsViewModel>();
         serviceCollection.AddTransient<AccountWizardViewModel>();
         serviceCollection.AddSingleton<EmailDetailPaneViewModel>();
@@ -83,6 +84,11 @@ public sealed partial class App : Application, IDisposable
         _mainWindow?.ApplyAppearance(backdrop, theme);
     }
 
+    public void RefreshShellStatus()
+    {
+        _mainWindow?.RefreshShellStatus();
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -111,6 +117,28 @@ public sealed partial class App : Application, IDisposable
         if (!startHiddenInTray)
         {
             _mainWindow.Activate();
+        }
+
+        StartWebMcpIfEnabled();
+    }
+
+    private async void StartWebMcpIfEnabled()
+    {
+        try
+        {
+            AppPreferences prefs = _services.GetRequiredService<AppPreferencesStore>().Load();
+            if (!prefs.WebMcpEnabled)
+            {
+                return;
+            }
+
+            WebMcpBridgeManager manager = _services.GetRequiredService<WebMcpBridgeManager>();
+            _ = await manager.StartAsync(prefs.EffectiveWebMcpPort);
+            RefreshShellStatus();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"WebMcp auto-start error: {LogScrubber.Scrub(ex.Message)}");
         }
     }
 

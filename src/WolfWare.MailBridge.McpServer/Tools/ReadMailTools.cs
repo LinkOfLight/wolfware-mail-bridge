@@ -1,14 +1,20 @@
 using System.ComponentModel;
 using System.Globalization;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using WolfWare.MailBridge.Core.Localization;
 using WolfWare.MailBridge.Core.Mail;
+using WolfWare.MailBridge.Core.Security;
 
 namespace WolfWare.MailBridge.McpServer.Tools;
 
 [McpServerToolType]
 public sealed class ReadMailTools
 {
+    public const int DefaultGetEmailMaxChars = 12_000;
+    public const int DefaultGetThreadMaxMessages = 8;
+    public const int DefaultGetThreadMaxCharsPerMessage = 4_000;
+
     private readonly IMailReadService _readService;
 
     public ReadMailTools(IMailReadService readService)
@@ -88,33 +94,42 @@ public sealed class ReadMailTools
         });
 
     [McpServerTool(Name = "get_email", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Obtiene el detalle completo de un correo por carpeta y UID, incluyendo texto limpio, metadatos de hilo (Message-ID/In-Reply-To/References), adjuntos y delimitación anti-prompt injection.")]
+    [Description("Obtiene el detalle de un correo por carpeta y UID, incluyendo texto limpio (acotado por defecto a 12 000 caracteres para optimizar tokens), metadatos de hilo, adjuntos y delimitación anti-prompt injection.")]
     public Task<string> GetEmailAsync(
         [Description("UID numérico del correo.")] uint uid,
         [Description("Carpeta donde se encuentra el correo (por defecto INBOX).")] string folder = "INBOX",
+        [Description("Límite máximo de caracteres del cuerpo (por defecto 12000; rango 500–100000).")] int maxChars = DefaultGetEmailMaxChars,
         [Description("Cuenta opcional (ID, correo o nombre visible). Si se omite, usa la cuenta predeterminada.")] string? account = null,
         CancellationToken cancellationToken = default) =>
         McpJson.ExecuteSafeAsync(async () =>
         {
-            EmailDetailDto detail = await _readService.GetEmailAsync(folder, uid, account, cancellationToken).ConfigureAwait(false);
+            int clamped = Math.Clamp(maxChars, 500, MimeMessageBuilder.MaxExtractedBodyChars);
+            EmailDetailDto detail = await _readService.GetEmailAsync(folder, uid, account, clamped, cancellationToken).ConfigureAwait(false);
             return McpJson.Serialize(new
             {
                 ok = true,
                 untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
+                maxCharsApplied = clamped,
                 email = WrapDetail(detail),
             });
         });
 
     [McpServerTool(Name = "get_thread", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Recupera la conversación completa (hilo) asociada a un correo usando Message-ID, In-Reply-To y References con delimitación anti-prompt injection.")]
+    [Description("Recupera la conversación (hilo) asociada a un correo usando Message-ID, In-Reply-To y References con límites inteligentes de tokens (por defecto 8 mensajes × 4 000 caracteres) y delimitación anti-prompt injection.")]
     public Task<string> GetThreadAsync(
         [Description("UID numérico de un correo perteneciente al hilo.")] uint uid,
         [Description("Carpeta donde buscar el hilo (por defecto INBOX).")] string folder = "INBOX",
+        [Description("Máximo de mensajes recientes del hilo a devolver (por defecto 8; rango 1–30).")] int maxMessages = DefaultGetThreadMaxMessages,
+        [Description("Máximo de caracteres por mensaje del hilo (por defecto 4000; rango 500–25000).")] int maxCharsPerMessage = DefaultGetThreadMaxCharsPerMessage,
         [Description("Cuenta opcional (ID, correo o nombre visible). Si se omite, usa la cuenta predeterminada.")] string? account = null,
         CancellationToken cancellationToken = default) =>
         McpJson.ExecuteSafeAsync(async () =>
         {
-            EmailThreadDto thread = await _readService.GetThreadAsync(folder, uid, account, cancellationToken).ConfigureAwait(false);
+            int clampedMessages = Math.Clamp(maxMessages, 1, 30);
+            int clampedChars = Math.Clamp(maxCharsPerMessage, 500, 25_000);
+            EmailThreadDto thread = await _readService
+                .GetThreadAsync(folder, uid, account, clampedMessages, clampedChars, cancellationToken)
+                .ConfigureAwait(false);
             EmailThreadDto guarded = thread with
             {
                 RootSubject = MimeMessageBuilder.SanitizeHeaderValue(thread.RootSubject),
@@ -125,6 +140,8 @@ public sealed class ReadMailTools
             {
                 ok = true,
                 untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
+                maxMessagesApplied = clampedMessages,
+                maxCharsPerMessageApplied = clampedChars,
                 thread = guarded,
             });
         });
@@ -156,6 +173,122 @@ public sealed class ReadMailTools
                 untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
                 count = safeAttachments.Length,
                 attachments = safeAttachments,
+            });
+        });
+
+    [McpServerTool(Name = "read_attachment", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Lee en memoria RAM el contenido de un adjunto (PDF, Word .docx, Excel .xlsx, texto/CSV/JSON/HTML o imágenes PNG/JPEG/WebP/GIF) sin escribir nada a disco, con delimitación anti-prompt injection.")]
+    public async Task<CallToolResult> ReadAttachmentAsync(
+        [Description("UID numérico del correo.")] uint uid,
+        [Description("Nombre exacto del adjunto o número PartId devuelto por list_attachments.")] string attachment,
+        [Description("Carpeta donde se encuentra el correo (por defecto INBOX).")] string folder = "INBOX",
+        [Description("Límite máximo de caracteres extraídos para documentos de texto/PDF/Office (por defecto 20000; rango 500–80000).")] int maxChars = AttachmentContentExtractor.DefaultMaxExtractedChars,
+        [Description("Cuenta opcional (ID, correo o nombre visible). Si se omite, usa la cuenta predeterminada.")] string? account = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            int clamped = Math.Clamp(maxChars, 500, AttachmentContentExtractor.HardMaxExtractedChars);
+            ReadAttachmentResultDto result = await _readService
+                .ReadAttachmentAsync(folder, uid, attachment, clamped, account, cancellationToken)
+                .ConfigureAwait(false);
+
+            string safeFileName = MimeMessageBuilder.SanitizeHeaderValue(result.FileName);
+            string safeMime = MimeMessageBuilder.SanitizeHeaderValue(result.ContentType);
+
+            if (result.Kind == AttachmentContentKind.Image
+                && result.ImageBytes is { Length: > 0 }
+                && !string.IsNullOrWhiteSpace(result.ImageMimeType))
+            {
+                string metaJson = McpJson.Serialize(new
+                {
+                    ok = true,
+                    untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
+                    attachment = new
+                    {
+                        fileName = safeFileName,
+                        contentType = result.ImageMimeType,
+                        sizeBytes = result.SizeBytes,
+                        kind = "image",
+                    },
+                });
+
+                return new CallToolResult
+                {
+                    IsError = false,
+                    Content =
+                    [
+                        new TextContentBlock { Text = metaJson },
+                        ImageContentBlock.FromBytes(result.ImageBytes, result.ImageMimeType),
+                    ],
+                };
+            }
+
+            string wrappedText = result.Kind == AttachmentContentKind.Text && result.ExtractedText is not null
+                ? MimeMessageBuilder.WrapUntrustedEmailContent(result.ExtractedText)
+                : string.Empty;
+
+            string textJson = McpJson.Serialize(new
+            {
+                ok = result.Kind != AttachmentContentKind.Unsupported,
+                untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
+                attachment = new
+                {
+                    fileName = safeFileName,
+                    contentType = safeMime,
+                    sizeBytes = result.SizeBytes,
+                    kind = result.Kind.ToString().ToLowerInvariant(),
+                    pageCount = result.PageCount,
+                    wasTruncated = result.WasTruncated,
+                    note = result.Note,
+                    extractedText = result.Kind == AttachmentContentKind.Text ? wrappedText : null,
+                },
+            });
+
+            return new CallToolResult
+            {
+                IsError = false,
+                Content = [new TextContentBlock { Text = textJson }],
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            string scrubbed = LogScrubber.Scrub(HumanErrorMapper.Map(ex));
+            string errorJson = McpJson.Serialize(new { ok = false, error = scrubbed });
+            return new CallToolResult
+            {
+                IsError = true,
+                Content = [new TextContentBlock { Text = errorJson }],
+            };
+        }
+    }
+
+    [McpServerTool(Name = "search_contacts", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Busca contactos frecuentes (nombre y correo electrónico) analizando únicamente cabeceras recientes de Recibidos y Enviados sin descargar cuerpos, ideal para ahorrar tokens.")]
+    public Task<string> SearchContactsAsync(
+        [Description("Texto opcional para filtrar por nombre o correo electrónico (si se omite, devuelve los contactos más frecuentes).")] string? query = null,
+        [Description("Máximo de contactos a devolver (entre 1 y 100, por defecto 25).")] int limit = 25,
+        [Description("Cuenta opcional (ID, correo o nombre visible). Si se omite, usa la cuenta predeterminada.")] string? account = null,
+        CancellationToken cancellationToken = default) =>
+        McpJson.ExecuteSafeAsync(async () =>
+        {
+            ContactSearchResult result = await _readService
+                .SearchContactsAsync(query, Math.Clamp(limit, 1, 100), account, cancellationToken)
+                .ConfigureAwait(false);
+
+            ContactEntryDto[] safeContacts = result.Contacts
+                .Select(c => c with
+                {
+                    EmailAddress = MimeMessageBuilder.SanitizeHeaderValue(c.EmailAddress),
+                    DisplayName = c.DisplayName is null ? null : MimeMessageBuilder.SanitizeHeaderValue(c.DisplayName),
+                })
+                .ToArray();
+
+            return McpJson.Serialize(new
+            {
+                ok = true,
+                untrustedDataNotice = AppLocalization.Get("Mcp_UntrustedDataNotice"),
+                result = result with { Contacts = safeContacts },
             });
         });
 

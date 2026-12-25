@@ -79,10 +79,21 @@ public sealed partial class AccountStore
     }
 
     public Task<MailAccount?> ResolveAccountAsync(string? accountSelector, CancellationToken cancellationToken = default) =>
+        ResolveAccountAsync(accountSelector, allowedAccountIds: null, cancellationToken);
+
+    public Task<MailAccount?> ResolveAccountAsync(
+        string? accountSelector,
+        IReadOnlySet<string>? allowedAccountIds,
+        CancellationToken cancellationToken = default) =>
         ExecuteLockedAsync(
             () =>
             {
                 List<MailAccount> accounts = ReadDocument().Accounts;
+                if (allowedAccountIds is not null)
+                {
+                    accounts = accounts.Where(a => allowedAccountIds.Contains(a.Id)).ToList();
+                }
+
                 if (accounts.Count == 0)
                 {
                     return null;

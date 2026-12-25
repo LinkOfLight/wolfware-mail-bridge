@@ -107,6 +107,12 @@
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE71B;" />
           </NavigationViewItem.Icon>
+          <NavigationViewItem.InfoBadge>
+            <InfoBadge
+              x:Name="WebMcpRunningBadge"
+              Visibility="Collapsed"
+              Style="{ThemeResource SuccessDotInfoBadgeStyle}" />
+          </NavigationViewItem.InfoBadge>
         </NavigationViewItem>
 
         <NavigationViewItem
@@ -117,6 +123,12 @@
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xEA18;" />
           </NavigationViewItem.Icon>
+          <NavigationViewItem.InfoBadge>
+            <InfoBadge
+              x:Name="AiPausedBadge"
+              Visibility="Collapsed"
+              Style="{ThemeResource CriticalDotInfoBadgeStyle}" />
+          </NavigationViewItem.InfoBadge>
         </NavigationViewItem>
       </NavigationView.MenuItems>
 
@@ -148,7 +160,30 @@
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         BorderThickness="1,1,0,0"
         CornerRadius="8,0,0,0">
-        <Frame x:Name="ContentFrame" Padding="28,20,28,24" />
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <InfoBar
+            x:Name="GlobalAiPausedInfoBar"
+            Grid.Row="0"
+            Margin="28,16,28,0"
+            IsOpen="False"
+            IsClosable="False"
+            Severity="Error"
+            Title="{x:Bind Text.ShellAiPausedBannerTitle, Mode=OneWay}"
+            Message="{x:Bind Text.ShellAiPausedBannerMsg, Mode=OneWay}">
+            <InfoBar.ActionButton>
+              <Button
+                Content="{x:Bind Text.ShellAiPausedResumeBtn, Mode=OneWay}"
+                Click="OnResumeAiFromBannerClick" />
+            </InfoBar.ActionButton>
+          </InfoBar>
+
+          <Frame x:Name="ContentFrame" Grid.Row="1" Padding="28,20,28,24" />
+        </Grid>
       </Border>
     </NavigationView>
   </Grid>

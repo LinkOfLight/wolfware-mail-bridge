@@ -106,6 +106,31 @@ public sealed record DownloadedAttachmentDto(
     string ContentType,
     long SizeBytes);
 
+public sealed record ReadAttachmentResultDto(
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    AttachmentContentKind Kind,
+    string? ExtractedText,
+    bool WasTruncated,
+    int? PageCount,
+    byte[]? ImageBytes,
+    string? ImageMimeType,
+    string? Note);
+
+public sealed record ContactEntryDto(
+    string EmailAddress,
+    string? DisplayName,
+    int MessageCount,
+    DateTimeOffset LastSeenUtc);
+
+public sealed record ContactSearchResult(
+    string AccountId,
+    string AccountEmail,
+    string? Query,
+    int ScannedMessages,
+    IReadOnlyList<ContactEntryDto> Contacts);
+
 public sealed record DraftRequest(
     IReadOnlyList<string>? To,
     IReadOnlyList<string>? Cc,

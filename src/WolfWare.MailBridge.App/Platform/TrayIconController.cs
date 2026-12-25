@@ -12,6 +12,7 @@ internal sealed class TrayIconController : IDisposable
 {
     private const uint CmdOpen = 1001;
     private const uint CmdRefresh = 1002;
+    private const uint CmdToggleAiPause = 1004;
     private const uint CmdExit = 1003;
     private const int MaxStartupRetries = 6;
 
@@ -22,6 +23,8 @@ internal sealed class TrayIconController : IDisposable
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly Action _onOpenRequested;
     private readonly Action _onRefreshRequested;
+    private readonly Func<bool> _isAiPausedProvider;
+    private readonly Action _onToggleAiPauseRequested;
     private readonly Action _onExitRequested;
 
     private DispatcherQueueTimer? _retryTimer;
@@ -41,6 +44,8 @@ internal sealed class TrayIconController : IDisposable
         string tooltip,
         Action onOpenRequested,
         Action onRefreshRequested,
+        Func<bool> isAiPausedProvider,
+        Action onToggleAiPauseRequested,
         Action onExitRequested)
     {
         ArgumentNullException.ThrowIfNull(dispatcherQueue);
@@ -49,6 +54,8 @@ internal sealed class TrayIconController : IDisposable
         _dispatcherQueue = dispatcherQueue;
         _onOpenRequested = onOpenRequested ?? throw new ArgumentNullException(nameof(onOpenRequested));
         _onRefreshRequested = onRefreshRequested ?? throw new ArgumentNullException(nameof(onRefreshRequested));
+        _isAiPausedProvider = isAiPausedProvider ?? throw new ArgumentNullException(nameof(isAiPausedProvider));
+        _onToggleAiPauseRequested = onToggleAiPauseRequested ?? throw new ArgumentNullException(nameof(onToggleAiPauseRequested));
         _onExitRequested = onExitRequested ?? throw new ArgumentNullException(nameof(onExitRequested));
         _currentTooltip = tooltip;
 
@@ -343,8 +350,14 @@ internal sealed class TrayIconController : IDisposable
         _isMenuOpen = true;
         try
         {
+            bool isPaused = _isAiPausedProvider();
             _ = AppendMenuW(menu, MfString, CmdOpen, AppLocalization.Get("Tray_MenuOpen"));
             _ = AppendMenuW(menu, MfString, CmdRefresh, AppLocalization.Get("Tray_MenuRefresh"));
+            _ = AppendMenuW(
+                menu,
+                MfString,
+                CmdToggleAiPause,
+                AppLocalization.Get(isPaused ? "Tray_MenuResumeAi" : "Tray_MenuPauseAi"));
             _ = AppendMenuW(menu, MfSeparator, 0, null);
             _ = AppendMenuW(menu, MfString, CmdExit, AppLocalization.Get("Tray_MenuExit"));
 
@@ -367,6 +380,9 @@ internal sealed class TrayIconController : IDisposable
                     break;
                 case CmdRefresh:
                     _onRefreshRequested();
+                    break;
+                case CmdToggleAiPause:
+                    _onToggleAiPauseRequested();
                     break;
                 case CmdExit:
                     _onExitRequested();

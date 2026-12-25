@@ -267,8 +267,76 @@ public sealed class UiText : ObservableObject, IDisposable
     public string AboutRepoHeader => G("About_RepoHeader");
     public string AboutOpenRepo => G("About_OpenRepo");
     public string AboutStorageHeader => G("About_StorageHeader");
-    public string AboutStorageDesc => AppLocalization.Format("About_StorageDesc", _language, _paths.RootDirectory);
+    public string AboutStorageDesc => AppLocalization.Format("About_StorageDesc", _language, FormatDisplayVaultPath(_paths.RootDirectory));
     public string AboutLicenseHeader => G("About_LicenseHeader");
     public string AboutTermsHeader => G("About_TermsHeader");
     public string AboutTermsDesc => G("About_TermsDesc");
+
+    // Botón de emergencia, carpetas ocultas, límites y puente Web MCP
+    public string ShellAiPausedBannerTitle => G("Shell_AiPausedBannerTitle");
+    public string ShellAiPausedBannerMsg => G("Shell_AiPausedBannerMsg");
+    public string ShellAiPausedResumeBtn => G("Shell_AiPausedResumeBtn");
+    public string PermPageKillSwitchSection => G("PermPage_KillSwitchSection");
+    public string PermPageKillSwitchHeader => G("PermPage_KillSwitchHeader");
+    public string PermPageKillSwitchDesc => G("PermPage_KillSwitchDesc");
+    public string PermPageKillSwitchStopBtn => G("PermPage_KillSwitchStopBtn");
+    public string PermPageKillSwitchResumeBtn => G("PermPage_KillSwitchResumeBtn");
+    public string PermPageOutboxHeader => G("PermPage_OutboxHeader");
+    public string PermPageOutboxDesc => G("PermPage_OutboxDesc");
+    public string PermPageOutboxFolderHeader => G("PermPage_OutboxFolderHeader");
+    public string PermPageOutboxFolderDesc => G("PermPage_OutboxFolderDesc");
+    public string PermPageOutboxOpenFolderBtn => G("PermPage_OutboxOpenFolderBtn");
+    public string PermPageOutboxSaveBtn => G("PermPage_OutboxSaveBtn");
+    public string PermPageBlockSpamHeader => G("PermPage_BlockSpamHeader");
+    public string PermPageBlockSpamDesc => G("PermPage_BlockSpamDesc");
+    public string PermPageHiddenFoldersHeader => G("PermPage_HiddenFoldersHeader");
+    public string PermPageHiddenFoldersDesc => G("PermPage_HiddenFoldersDesc");
+    public string PermPageHiddenFoldersPlaceholder => G("PermPage_HiddenFoldersPlaceholder");
+    public string PermPageRateLimitHeader => G("PermPage_RateLimitHeader");
+    public string PermPageRateLimitDesc => G("PermPage_RateLimitDesc");
+    public string PermPageAttachConfirmHeader => G("PermPage_AttachConfirmHeader");
+    public string PermPageAttachConfirmDesc => G("PermPage_AttachConfirmDesc");
+    public string AiPageWebTitle => G("AiPage_WebTitle");
+    public string AiPageWebCardHeader => G("AiPage_WebCardHeader");
+    public string AiPageWebCardDesc => G("AiPage_WebCardDesc");
+    public string AiPageWebPortHeader => G("AiPage_WebPortHeader");
+    public string AiPageWebPortDesc => G("AiPage_WebPortDesc");
+    public string AiPageWebTokenHeader => G("AiPage_WebTokenHeader");
+    public string AiPageWebTokenDesc => G("AiPage_WebTokenDesc");
+    public string AiPageWebCopyEndpoint => G("AiPage_WebCopyEndpoint");
+    public string AiPageWebCopyToken => G("AiPage_WebCopyToken");
+    public string AiPageWebRotateToken => G("AiPage_WebRotateToken");
+    public string AiPageWebChatGptHeader => G("AiPage_WebChatGptHeader");
+    public string AiPageWebChatGptDesc => G("AiPage_WebChatGptDesc");
+    public string AiPageWebClaudeHeader => G("AiPage_WebClaudeHeader");
+    public string AiPageWebClaudeDesc => G("AiPage_WebClaudeDesc");
+    public string AiPageWebHttpJsonHeader => G("AiPage_WebHttpJsonHeader");
+    public string AiPageWebHttpJsonDesc => G("AiPage_WebHttpJsonDesc");
+    public string AiPageWebCopyOpenAiCmd => G("AiPage_WebCopyOpenAiCmd");
+    public string AiPageWebCopyCloudflareCmd => G("AiPage_WebCopyCloudflareCmd");
+    public string AiPageWebCopyHttpJson => G("AiPage_WebCopyHttpJson");
+    public string AiPageWebPublicUrlHeader => G("AiPage_WebPublicUrlHeader");
+    public string AiPageWebPublicUrlDesc => G("AiPage_WebPublicUrlDesc");
+    public string AiPageWebPublicUrlPlaceholder => G("AiPage_WebPublicUrlPlaceholder");
+    public string AiPageWebPublicUrlSaveBtn => G("AiPage_WebPublicUrlSaveBtn");
+    public string AiPageWebUsersHeader => G("AiPage_WebUsersHeader");
+    public string AiPageWebUsersDesc => G("AiPage_WebUsersDesc");
+    public string AiPageWebUserNamePlaceholder => G("AiPage_WebUserNamePlaceholder");
+    public string AiPageWebUserCreateBtn => G("AiPage_WebUserCreateBtn");
+    public string AiPageWebUserCopyCodeBtn => G("AiPage_WebUserCopyCodeBtn");
+    public string AiPageWebUserRotateBtn => G("AiPage_WebUserRotateBtn");
+    public string AiPageWebUserDeleteBtn => G("AiPage_WebUserDeleteBtn");
+    public string AiPageWebUserNoProfiles => G("AiPage_WebUserNoProfiles");
+
+    private static string FormatDisplayVaultPath(string fullPath)
+    {
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData)
+            && fullPath.StartsWith(localAppData, StringComparison.OrdinalIgnoreCase))
+        {
+            return "%LOCALAPPDATA%" + fullPath[localAppData.Length..];
+        }
+
+        return fullPath;
+    }
 }
