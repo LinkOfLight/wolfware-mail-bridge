@@ -15,6 +15,9 @@ namespace WolfWare.MailBridge.Tests;
 
 public sealed class HardeningAndWebMcpTests : IDisposable
 {
+    private static readonly string[] ExpectedParsedFolders = ["Bancos", "Nóminas", "Privado"];
+    private static readonly string[] HttpPortArgs = ["--http", "--port", "40123"];
+    private static readonly string[] PinnedAccountArgs = ["--account", "maria@example.org"];
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), $"wwmb-hard-{Guid.NewGuid():N}");
 
     public void Dispose()
@@ -52,7 +55,7 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         Assert.True(FolderAccessPolicy.Evaluate(spamAllowed, FolderRole.Junk, "Spam", "Spam", MailExecutionOrigin.McpAi).IsAllowed);
 
         IReadOnlyList<string> parsed = FolderAccessPolicy.ParseHiddenFoldersInput(" Bancos ; Nóminas , bancos \n Privado ");
-        Assert.Equal(["Bancos", "Nóminas", "Privado"], parsed);
+        Assert.Equal(ExpectedParsedFolders, parsed);
         Assert.Equal("Bancos, Nóminas, Privado", FolderAccessPolicy.FormatHiddenFolders(parsed));
     }
 
@@ -334,10 +337,10 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         Assert.True(tokenStore.VerifyToken(token2));
 
         // 6. CLI & Builders para ChatGPT Web y Claude.ai
-        Assert.True(WebMcpHostRunner.TryParseHttpOptions(["--http", "--port", "40123"], out int parsedPort));
+        Assert.True(WebMcpHostRunner.TryParseHttpOptions(HttpPortArgs, out int parsedPort));
         Assert.Equal(40123, parsedPort);
         Assert.False(WebMcpHostRunner.TryParseHttpOptions([], out _));
-        Assert.Equal("maria@example.org", WebMcpHostRunner.TryParsePinnedAccountSelector(["--account", "maria@example.org"]));
+        Assert.Equal("maria@example.org", WebMcpHostRunner.TryParsePinnedAccountSelector(PinnedAccountArgs));
         Assert.Contains("127.0.0.1:40123/mcp", WebMcpCommandBuilder.BuildOpenAiTunnelCommand(40123), StringComparison.Ordinal);
         Assert.Contains("cloudflared tunnel --url http://127.0.0.1:40123", WebMcpCommandBuilder.BuildCloudflareTunnelCommand(40123), StringComparison.Ordinal);
         Assert.Contains($"Bearer {token2}", WebMcpCommandBuilder.BuildStreamableHttpJsonSnippet(40123, token2), StringComparison.Ordinal);

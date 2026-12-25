@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Http;
 using WolfWare.MailBridge.Core.Localization;
 using WolfWare.MailBridge.Core.Security;
+using WolfWare.MailBridge.McpServer.Tools;
 
 namespace WolfWare.MailBridge.McpServer;
 

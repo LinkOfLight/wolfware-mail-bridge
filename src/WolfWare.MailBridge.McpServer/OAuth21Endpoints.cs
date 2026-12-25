@@ -11,6 +11,12 @@ namespace WolfWare.MailBridge.McpServer;
 internal static class OAuth21Endpoints
 {
     private const string CsrfCookieName = "wwmb_oauth_csrf";
+    private static readonly string[] ScopesSupported = ["mcp:mail"];
+    private static readonly string[] BearerMethodsSupported = ["header"];
+    private static readonly string[] ResponseTypesSupported = ["code"];
+    private static readonly string[] GrantTypesSupported = ["authorization_code", "refresh_token"];
+    private static readonly string[] TokenEndpointAuthMethodsSupported = ["none"];
+    private static readonly string[] CodeChallengeMethodsSupported = ["S256"];
 
     public static void Map(
         WebApplication app,
@@ -70,8 +76,8 @@ internal static class OAuth21Endpoints
                     client_id = registered.ClientId,
                     client_name = registered.ClientName,
                     redirect_uris = registered.RedirectUris,
-                    grant_types = new[] { "authorization_code", "refresh_token" },
-                    response_types = new[] { "code" },
+                    grant_types = GrantTypesSupported,
+                    response_types = ResponseTypesSupported,
                     token_endpoint_auth_method = "none",
                 }, statusCode: StatusCodes.Status201Created);
             }
@@ -261,8 +267,8 @@ internal static class OAuth21Endpoints
         {
             resource = $"{baseUrl}/mcp",
             authorization_servers = new[] { baseUrl },
-            scopes_supported = new[] { "mcp:mail" },
-            bearer_methods_supported = new[] { "header" },
+            scopes_supported = ScopesSupported,
+            bearer_methods_supported = BearerMethodsSupported,
             resource_name = MailBridgeMetadata.ProductName,
         });
     }
@@ -277,11 +283,11 @@ internal static class OAuth21Endpoints
             authorization_endpoint = $"{baseUrl}/oauth/authorize",
             token_endpoint = $"{baseUrl}/oauth/token",
             registration_endpoint = $"{baseUrl}/oauth/register",
-            scopes_supported = new[] { "mcp:mail" },
-            response_types_supported = new[] { "code" },
-            grant_types_supported = new[] { "authorization_code", "refresh_token" },
-            token_endpoint_auth_methods_supported = new[] { "none" },
-            code_challenge_methods_supported = new[] { "S256" },
+            scopes_supported = ScopesSupported,
+            response_types_supported = ResponseTypesSupported,
+            grant_types_supported = GrantTypesSupported,
+            token_endpoint_auth_methods_supported = TokenEndpointAuthMethodsSupported,
+            code_challenge_methods_supported = CodeChallengeMethodsSupported,
         });
     }
 
