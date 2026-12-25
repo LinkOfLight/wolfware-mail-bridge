@@ -262,11 +262,13 @@ public sealed class ImapSmtpComposeService : IMailComposeService
                 Message: AppLocalization.Format("Mail_SentSavedAsDraft", decision.Reason ?? string.Empty, draft.Folder, uidLabel));
         }
 
+        Guid acquiredSlot = Guid.Empty;
         if (_session.ExecutionOrigin == MailExecutionOrigin.McpAi && _sendRateLimiter is not null)
         {
-            PermissionDecision rateDecision = _sendRateLimiter.Evaluate(
+            PermissionDecision rateDecision = _sendRateLimiter.TryAcquireSlot(
                 account.Id,
-                account.EffectivePermissions.EffectiveMaxAutonomousSendsPerHour);
+                account.EffectivePermissions.EffectiveMaxAutonomousSendsPerHour,
+                out acquiredSlot);
             if (!rateDecision.IsAllowed)
             {
                 await _activityLog.AppendAsync(
@@ -281,41 +283,60 @@ public sealed class ImapSmtpComposeService : IMailComposeService
             }
         }
 
-        using MimeMessage message = MimeMessageBuilder.BuildMessage(
-            account,
-            draftPayload,
-            _paths.RootDirectory,
-            _session.ResolveAllowedOutgoingAttachmentsDirectory());
-
-        using (SmtpClient smtp = await ImapSessionHelper.ConnectSmtpAsync(account, password, cancellationToken).ConfigureAwait(false))
+        bool smtpSendAttempted = false;
+        MimeMessage message;
+        try
         {
-            SmtpSendRequest sendRequest = new(message);
-            await smtp.SendAsync(sendRequest, cancellationToken).ConfigureAwait(false);
-            await smtp.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
+            message = MimeMessageBuilder.BuildMessage(
+                account,
+                draftPayload,
+                _paths.RootDirectory,
+                _session.ResolveAllowedOutgoingAttachmentsDirectory());
+        }
+        catch
+        {
+            _sendRateLimiter?.ReleaseSlot(account.Id, acquiredSlot);
+            throw;
         }
 
-        if (_session.ExecutionOrigin == MailExecutionOrigin.McpAi)
+        using (message)
         {
-            _sendRateLimiter?.RecordSend(account.Id);
+            try
+            {
+                using SmtpClient smtp = await ImapSessionHelper.ConnectSmtpAsync(account, password, cancellationToken).ConfigureAwait(false);
+                SmtpSendRequest sendRequest = new(message);
+                smtpSendAttempted = true;
+                await smtp.SendAsync(sendRequest, cancellationToken).ConfigureAwait(false);
+                await smtp.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                if (!smtpSendAttempted)
+                {
+                    _sendRateLimiter?.ReleaseSlot(account.Id, acquiredSlot);
+                }
+
+                throw;
+            }
+
+            (bool copied, string? sentFolder) = await AppendToSentIfMissingAsync(account, password, message, cancellationToken).ConfigureAwait(false);
+
+            string subjectLabel = message.Subject ?? AppLocalization.Get("Mail_NoSubject");
+            string summary = copied && sentFolder is not null
+                ? AppLocalization.Format("Mail_SentAndArchived", subjectLabel, sentFolder)
+                : AppLocalization.Format("Mail_SentOnly", subjectLabel);
+
+            await _activityLog.AppendAsync(_session.ActivitySourceLabel, actionName, summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            return new SendOperationResult(
+                Succeeded: true,
+                SavedAsDraftOnly: false,
+                MessageId: message.MessageId,
+                DraftUid: null,
+                CopiedToSent: copied,
+                SentFolder: sentFolder,
+                Message: summary);
         }
-
-        (bool copied, string? sentFolder) = await AppendToSentIfMissingAsync(account, password, message, cancellationToken).ConfigureAwait(false);
-
-        string subjectLabel = message.Subject ?? AppLocalization.Get("Mail_NoSubject");
-        string summary = copied && sentFolder is not null
-            ? AppLocalization.Format("Mail_SentAndArchived", subjectLabel, sentFolder)
-            : AppLocalization.Format("Mail_SentOnly", subjectLabel);
-
-        await _activityLog.AppendAsync(_session.ActivitySourceLabel, actionName, summary, account.Id, account.FriendlyLabel, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        return new SendOperationResult(
-            Succeeded: true,
-            SavedAsDraftOnly: false,
-            MessageId: message.MessageId,
-            DraftUid: null,
-            CopiedToSent: copied,
-            SentFolder: sentFolder,
-            Message: summary);
     }
 
     private static async Task<(bool Copied, string? SentFolder)> AppendToSentIfMissingAsync(

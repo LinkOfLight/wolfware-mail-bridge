@@ -46,7 +46,7 @@ public static partial class LogScrubber
     private static partial Regex SaslAuthPayloadRegex();
 
     [GeneratedRegex(
-        @"\bwwmb_(?:(?:u|at|rt)_)?[A-Za-z0-9\-_]{16,}\b",
+        @"wwmb_(?:(?:u|at|rt)_)?[A-Za-z0-9\-_]{16,}",
         RegexOptions.NonBacktracking,
         RegexTimeoutMs)]
     private static partial Regex WebMcpTokenRegex();

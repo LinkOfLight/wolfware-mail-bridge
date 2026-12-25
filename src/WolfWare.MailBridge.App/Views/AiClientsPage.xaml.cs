@@ -26,9 +26,9 @@ public sealed partial class AiClientsPage : Page
         try
         {
             ViewModel.RefreshClients();
-            ViewModel.RefreshWebMcpState();
+            ViewModel.WebMcp.RefreshState();
             await ViewModel.RefreshWebProfilesAsync();
-            WebMcpToggle.IsOn = ViewModel.IsWebMcpEnabled;
+            WebMcpToggle.IsOn = ViewModel.WebMcp.IsEnabled;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -68,8 +68,8 @@ public sealed partial class AiClientsPage : Page
         _suppressionDepth++;
         try
         {
-            await ViewModel.SetWebMcpEnabledAsync(WebMcpToggle.IsOn, ViewModel.WebMcpPort);
-            WebMcpToggle.IsOn = ViewModel.IsWebMcpEnabled;
+            await ViewModel.SetWebMcpEnabledAsync(WebMcpToggle.IsOn);
+            WebMcpToggle.IsOn = ViewModel.WebMcp.IsEnabled;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -150,7 +150,7 @@ public sealed partial class AiClientsPage : Page
     }
 
     private void OnCopyWebEndpointClick(object sender, RoutedEventArgs e) =>
-        ViewModel.CopyTextToClipboard(Text.AiPageWebPortHeader, ViewModel.WebMcpEndpointUrl);
+        ViewModel.CopyTextToClipboard(Text.AiPageWebPortHeader, ViewModel.WebMcp.EndpointUrl);
 
     private void OnCopyWebTokenClick(object sender, RoutedEventArgs e) =>
         ViewModel.CopyBearerToken();
@@ -159,13 +159,13 @@ public sealed partial class AiClientsPage : Page
         ViewModel.RotateBearerToken();
 
     private void OnCopyOpenAiCmdClick(object sender, RoutedEventArgs e) =>
-        ViewModel.CopyTextToClipboard(Text.AiPageWebChatGptHeader, ViewModel.OpenAiTunnelCommand);
+        ViewModel.CopyTextToClipboard(Text.AiPageWebChatGptHeader, ViewModel.WebMcp.OpenAiTunnelCommand);
 
     private void OnCopyCloudflareCmdClick(object sender, RoutedEventArgs e) =>
-        ViewModel.CopyTextToClipboard(Text.AiPageWebClaudeHeader, ViewModel.CloudflareTunnelCommand);
+        ViewModel.CopyTextToClipboard(Text.AiPageWebClaudeHeader, ViewModel.WebMcp.CloudflareTunnelCommand);
 
     private void OnCopyWebHttpJsonClick(object sender, RoutedEventArgs e) =>
-        ViewModel.CopyTextToClipboard(Text.AiPageWebHttpJsonHeader, ViewModel.StreamableHttpJsonSnippet);
+        ViewModel.CopyStreamableHttpJson();
 
     private void OnCopyJsonClick(object sender, RoutedEventArgs e) =>
         ViewModel.CopyTextToClipboard(Text.AiPageJsonCardHeader, ViewModel.UniversalJsonSnippet);

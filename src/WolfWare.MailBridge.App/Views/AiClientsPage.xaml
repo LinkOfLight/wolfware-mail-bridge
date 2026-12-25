@@ -71,9 +71,9 @@
       <TextBlock Text="{x:Bind Text.AiPageWebTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
 
       <controls:SettingsExpander
-        IsExpanded="{x:Bind ViewModel.IsWebMcpEnabled, Mode=OneWay}"
+        IsExpanded="{x:Bind ViewModel.WebMcp.IsEnabled, Mode=OneWay}"
         Header="{x:Bind Text.AiPageWebCardHeader, Mode=OneWay}"
-        Description="{x:Bind ViewModel.WebMcpStatusLabel, Mode=OneWay}">
+        Description="{x:Bind ViewModel.WebMcp.StatusLabel, Mode=OneWay}">
         <controls:SettingsExpander.HeaderIcon>
           <FontIcon Glyph="&#xE774;" />
         </controls:SettingsExpander.HeaderIcon>
@@ -82,7 +82,7 @@
           x:Name="WebMcpToggle"
           OnContent="{x:Bind Text.PermPageOn, Mode=OneWay}"
           OffContent="{x:Bind Text.PermPageOff, Mode=OneWay}"
-          IsOn="{x:Bind ViewModel.IsWebMcpEnabled, Mode=OneWay}"
+          IsOn="{x:Bind ViewModel.WebMcp.IsEnabled, Mode=OneWay}"
           Toggled="OnWebMcpToggleChanged"
           AutomationProperties.Name="{x:Bind Text.AiPageWebCardHeader, Mode=OneWay}" />
 
@@ -98,7 +98,8 @@
                 Maximum="65535"
                 SmallChange="1"
                 SpinButtonPlacementMode="Inline"
-                Value="{x:Bind ViewModel.WebMcpPort, Mode=TwoWay}"
+                IsEnabled="{x:Bind ViewModel.WebMcp.IsPortEditable, Mode=OneWay}"
+                Value="{x:Bind ViewModel.WebMcp.Port, Mode=TwoWay}"
                 AutomationProperties.Name="{x:Bind Text.AiPageWebPortHeader, Mode=OneWay}" />
               <Button Content="{x:Bind Text.AiPageWebCopyEndpoint, Mode=OneWay}" Click="OnCopyWebEndpointClick" />
             </StackPanel>
@@ -111,7 +112,7 @@
               <TextBox
                 Width="300"
                 PlaceholderText="{x:Bind Text.AiPageWebPublicUrlPlaceholder, Mode=OneWay}"
-                Text="{x:Bind ViewModel.WebMcpPublicBaseUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Text="{x:Bind ViewModel.WebMcp.PublicBaseUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 AutomationProperties.Name="{x:Bind Text.AiPageWebPublicUrlHeader, Mode=OneWay}" />
               <Button Content="{x:Bind Text.AiPageWebPublicUrlSaveBtn, Mode=OneWay}" Click="OnSavePublicUrlClick" />
             </StackPanel>
@@ -130,14 +131,14 @@
                 <TextBox
                   Grid.Column="0"
                   PlaceholderText="{x:Bind Text.AiPageWebUserNamePlaceholder, Mode=OneWay}"
-                  Text="{x:Bind ViewModel.NewProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                  Text="{x:Bind ViewModel.WebMcp.NewProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                   AutomationProperties.Name="{x:Bind Text.AiPageWebUserNamePlaceholder, Mode=OneWay}" />
                 <ComboBox
                   Grid.Column="1"
                   HorizontalAlignment="Stretch"
-                  ItemsSource="{x:Bind ViewModel.AvailableScopeAccounts, Mode=OneWay}"
+                  ItemsSource="{x:Bind ViewModel.WebMcp.AvailableScopeAccounts, Mode=OneWay}"
                   DisplayMemberPath="Label"
-                  SelectedIndex="{x:Bind ViewModel.SelectedScopeAccountIndex, Mode=TwoWay}"
+                  SelectedIndex="{x:Bind ViewModel.WebMcp.SelectedScopeAccountIndex, Mode=TwoWay}"
                   AutomationProperties.Name="{x:Bind Text.AiPageWebUsersHeader, Mode=OneWay}" />
                 <Button
                   Grid.Column="2"
@@ -147,13 +148,13 @@
               </Grid>
 
               <TextBlock
-                Visibility="{x:Bind ViewModel.NoWebProfilesVisibility, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.WebMcp.NoWebProfilesVisibility, Mode=OneWay}"
                 Text="{x:Bind Text.AiPageWebUserNoProfiles, Mode=OneWay}"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 TextWrapping="Wrap" />
 
-              <ItemsRepeater ItemsSource="{x:Bind ViewModel.WebProfiles, Mode=OneWay}">
+              <ItemsRepeater ItemsSource="{x:Bind ViewModel.WebMcp.WebProfiles, Mode=OneWay}">
                 <ItemsRepeater.Layout>
                   <StackLayout Spacing="6" />
                 </ItemsRepeater.Layout>
@@ -194,7 +195,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBox
                 Width="230"
-                Text="{x:Bind ViewModel.WebMcpMaskedToken, Mode=OneWay}"
+                Text="{x:Bind ViewModel.WebMcp.MaskedToken, Mode=OneWay}"
                 IsReadOnly="True"
                 FontFamily="Consolas"
                 AutomationProperties.Name="{x:Bind Text.AiPageWebTokenHeader, Mode=OneWay}" />
@@ -209,7 +210,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBox
                 Width="360"
-                Text="{x:Bind ViewModel.OpenAiTunnelCommand, Mode=OneWay}"
+                Text="{x:Bind ViewModel.WebMcp.OpenAiTunnelCommand, Mode=OneWay}"
                 IsReadOnly="True"
                 FontFamily="Consolas"
                 AutomationProperties.Name="{x:Bind Text.AiPageWebChatGptHeader, Mode=OneWay}" />
@@ -223,7 +224,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBox
                 Width="360"
-                Text="{x:Bind ViewModel.CloudflareTunnelCommand, Mode=OneWay}"
+                Text="{x:Bind ViewModel.WebMcp.CloudflareTunnelCommand, Mode=OneWay}"
                 IsReadOnly="True"
                 FontFamily="Consolas"
                 AutomationProperties.Name="{x:Bind Text.AiPageWebClaudeHeader, Mode=OneWay}" />

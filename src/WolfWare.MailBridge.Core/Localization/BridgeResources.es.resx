@@ -643,4 +643,13 @@
   <data name="AiPage_WebUserStatusActive" xml:space="preserve"><value>Activo</value></data>
   <data name="AiPage_WebUserStatusPaused" xml:space="preserve"><value>Pausado</value></data>
   <data name="AiPage_WebUserScopeAll" xml:space="preserve"><value>Todas las cuentas</value></data>
+  <data name="Guide_Step5Header" xml:space="preserve"><value>Paso 5 · Usar desde web y móvil con aislamiento multiusuario (opcional)</value></data>
+  <data name="Guide_Step5Desc" xml:space="preserve"><value>Activa el puente local Streamable HTTP con OAuth 2.1 nativo, crea un código personal por persona vinculado SOLO a su buzón y conecta ChatGPT o Claude desde el navegador o la app móvil mediante un túnel HTTPS saliente.</value></data>
+  <data name="Guide_Step5Btn" xml:space="preserve"><value>Configurar Web y Móvil</value></data>
+  <data name="Guide_Faq4Header" xml:space="preserve"><value>¿Pueden usarlo dos personas (escritorio y móvil) en un mismo equipo sin ver el correo del otro?</value></data>
+  <data name="Guide_Faq4Desc" xml:space="preserve"><value>Sí. En «Conectar con tus IAs» → «Accesos por usuario o dispositivo», crea un código personal asignado únicamente al buzón de cada persona. Al iniciar sesión con OAuth 2.1 desde ChatGPT o Claude (web o app móvil), cada usuario solo puede ver y gestionar su propia cuenta, y puedes pausar o revocar cualquier acceso en 1 clic.</value></data>
+  <data name="Guide_Faq5Header" xml:space="preserve"><value>¿Cómo detengo todas las IAs de golpe o protejo Spam y carpetas privadas?</value></data>
+  <data name="Guide_Faq5Desc" xml:space="preserve"><value>Pulsa el botón de emergencia «Detener acceso IA» en Permisos y actividad o haz clic derecho en el icono de WolfWare junto al reloj para congelar todas las IAs al instante (tú podrás seguir usando la app normalmente). La carpeta Spam viene bloqueada por defecto, y además puedes ocultar carpetas privadas, fijar un tope de envíos por hora, exigir borrador si hay adjuntos y limitar los adjuntos salientes a una carpeta segura.</value></data>
+  <data name="Guide_Faq6Header" xml:space="preserve"><value>¿Puede mi IA leer PDFs, Word, Excel o imágenes adjuntas sin llenar el disco duro?</value></data>
+  <data name="Guide_Faq6Desc" xml:space="preserve"><value>Sí. La herramienta integrada read_attachment extrae texto de PDF, Word (.docx), Excel (.xlsx), texto/CSV/JSON/HTML y muestra imágenes PNG/JPEG/WebP/GIF 100 % en RAM sin escribir nada en disco. Junto con search_contacts y el límite inteligente de caracteres, funciona incluso desde el móvil y ahorra tokens.</value></data>
 </root>

@@ -29,7 +29,7 @@ public sealed class AccountTools
     public Task<string> ListAccountsAsync(CancellationToken cancellationToken = default) =>
         McpJson.ExecuteSafeAsync(async () =>
         {
-            if (_preferencesStore?.Load().IsAiAccessPaused == true)
+            if (_preferencesStore?.LoadStrict().IsAiAccessPaused == true)
             {
                 throw new MailPermissionException(
                     new PermissionDecision(PermissionOutcome.Denied, AppLocalization.Get("Perm_AiAccessGloballyPaused")));

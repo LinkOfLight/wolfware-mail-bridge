@@ -19,14 +19,15 @@ if (Test-Path -LiteralPath $OutputDeltaDir) {
 }
 New-Item -ItemType Directory -Force -Path $OutputDeltaDir | Out-Null
 
-$existingSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$existingMap = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 Get-ChildItem -LiteralPath $resolvedApp -File -Recurse | ForEach-Object {
     $rel = $_.FullName.Substring($resolvedApp.Length + 1)
-    [void]$existingSet.Add($rel)
+    $existingMap[$rel] = $_.FullName
 }
 
 $copiedCount = 0
 $skippedCount = 0
+$upgradedCount = 0
 $copiedBytes = [long]0
 $skippedBytes = [long]0
 
@@ -36,10 +37,24 @@ Get-ChildItem -LiteralPath $resolvedMcp -File -Recurse | ForEach-Object {
     }
 
     $rel = $_.FullName.Substring($resolvedMcp.Length + 1)
-    if ($existingSet.Contains($rel)) {
-        $skippedCount++
-        $skippedBytes += $_.Length
-        return
+    if ($existingMap.ContainsKey($rel)) {
+        $shouldCopyNewerDll = $false
+        if ($_.Extension -ieq '.dll') {
+            $mcpVer = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.FullName).FileVersion
+            $appVer = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($existingMap[$rel]).FileVersion
+            $vMcp = $null
+            $vApp = $null
+            if ([version]::TryParse($mcpVer, [ref]$vMcp) -and [version]::TryParse($appVer, [ref]$vApp) -and $vMcp -gt $vApp) {
+                $shouldCopyNewerDll = $true
+                $upgradedCount++
+            }
+        }
+
+        if (-not $shouldCopyNewerDll) {
+            $skippedCount++
+            $skippedBytes += $_.Length
+            return
+        }
     }
 
     $dest = Join-Path $OutputDeltaDir $rel
@@ -53,8 +68,8 @@ Get-ChildItem -LiteralPath $resolvedMcp -File -Recurse | ForEach-Object {
     $copiedBytes += $_.Length
 }
 
-Write-Host ("Shared-runtime MCP delta: copied {0} unique files ({1:N2} MB), deduplicated {2} shared runtime/Core files ({3:N2} MB saved uncompressed)." -f `
-    $copiedCount, ($copiedBytes / 1MB), $skippedCount, ($skippedBytes / 1MB))
+Write-Host ("Shared-runtime MCP delta: copied {0} unique/newer files ({1:N2} MB, {2} upgraded DLLs), deduplicated {3} shared runtime/Core files ({4:N2} MB saved uncompressed)." -f `
+    $copiedCount, ($copiedBytes / 1MB), $upgradedCount, $skippedCount, ($skippedBytes / 1MB))
 
 if (-not (Test-Path -LiteralPath (Join-Path $OutputDeltaDir 'WolfWare.MailBridge.McpServer.exe'))) {
     Write-Host "::error::WolfWare.MailBridge.McpServer.exe no se incluyó en el delta compartido."

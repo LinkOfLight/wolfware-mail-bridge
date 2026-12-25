@@ -38,9 +38,10 @@ internal static class StreamableHttpSecurityGate
             return false;
         }
 
-        return string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(uri.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(uri.Host, "::1", StringComparison.OrdinalIgnoreCase);
+        string host = uri.DnsSafeHost;
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string? ExtractBearerToken(string? authorizationHeader)
@@ -108,7 +109,7 @@ internal static class StreamableHttpSecurityGate
             return null;
         }
 
-        if (preferencesStore.Load().IsAiAccessPaused)
+        if (preferencesStore.LoadStrict().IsAiAccessPaused)
         {
             context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
             context.Response.ContentType = "application/json; charset=utf-8";

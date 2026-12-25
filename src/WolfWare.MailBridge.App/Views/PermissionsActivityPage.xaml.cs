@@ -147,7 +147,16 @@ public sealed partial class PermissionsActivityPage : Page
             return;
         }
 
-        ViewModel.SaveOutgoingAttachmentsPolicy(OutboxToggle.IsOn, ViewModel.OutgoingAttachmentsDirectory);
+        _suppressionDepth++;
+        try
+        {
+            ViewModel.SaveOutgoingAttachmentsPolicy(OutboxToggle.IsOn, ViewModel.OutgoingAttachmentsDirectory);
+            OutboxToggle.IsOn = ViewModel.RestrictOutgoingAttachmentsToFolder;
+        }
+        finally
+        {
+            _suppressionDepth--;
+        }
     }
 
     private void OnSaveOutboxFolderClick(object sender, RoutedEventArgs e)

@@ -36,6 +36,7 @@ public sealed partial class App : Application, IDisposable
         serviceCollection.AddSingleton<EmailDetailPaneViewModel>();
         serviceCollection.AddSingleton<DraftEditorViewModel>();
         serviceCollection.AddSingleton<MailboxViewModel>();
+        serviceCollection.AddSingleton<WebMcpSettingsViewModel>();
         serviceCollection.AddSingleton<AiClientsViewModel>();
         serviceCollection.AddSingleton<PermissionsActivityViewModel>();
         _services = serviceCollection.BuildServiceProvider();

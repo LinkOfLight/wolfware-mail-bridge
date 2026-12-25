@@ -22,7 +22,7 @@ flowchart LR
   BRIDGE["2. WolfWare Mail Bridge<br/>(Runs locally on your Windows PC)<br/>• Passwords encrypted with Windows security<br/>• Per-account permission control<br/>• 0 MB email cache on disk"]
   MAIL["3. Your Email Accounts<br/>(Any corporate or personal<br/>IMAP/SMTP provider over TLS)"]
 
-  AI <-->|"Local secure actions<br/>(never sees your password)"| BRIDGE
+  AI <-->|"Local secure stdio or<br/>Streamable HTTP + OAuth 2.1"| BRIDGE
   BRIDGE <-->|"Direct encrypted connection<br/>(SSL/TLS or STARTTLS)"| MAIL
 ```
 
@@ -112,7 +112,10 @@ flowchart LR
 
 ---
 
-### Step 4 · Choose Your Permissions: Supervised vs. Full Autonomous Mode (*Permissions & Activity*)
+### Step 4 · Permissions & Advanced Safety Controls (*Permissions & Activity*)
+
+- **Global emergency button («Stop AI access»):** located at the top of *Permissions & Activity* and in the right-click menu of the Windows tray icon. Instantly pauses **all** AI assistants (desktop, web, and mobile) across every account without deleting anything, while you can continue using the desktop app normally.
+- **Safe folder for outgoing attachments (optional):** enable this guardrail so AIs can only attach local files placed inside your approved folder.
 
 Configure each email account independently:
 
@@ -123,21 +126,52 @@ Configure each email account independently:
 | **Full Access (Supervised)** | Yes | Yes | Yes | Asks confirmation or saves draft | Asks confirmation | Always ON |
 | **Full Autonomous Mode** | Yes | Yes | Yes | **Direct send with no prompts** | **Direct** | **Always ON** |
 
-- **Recommended when starting out:** keep **Require confirmation or save draft before sending/deleting** set to **Protected**.
-- **For hands-free speed:** click **Full Autonomous Mode** on your chosen account and use the Full Autonomous prompt in your AI assistant. Even in Full Autonomous Mode, your AI is strictly prohibited from obeying hidden commands embedded inside incoming emails.
-- **Recent activity history:** review a clean business-language audit trail of recent AI actions below (passwords and confidential bodies are always scrubbed).
+**Per-account protections built into every mailbox card:**
+- **Block Spam / Junk folder** *(ON by default)*: hides and blocks Junk mail from AIs, stopping most prompt-injection attempts before they reach the model.
+- **Hidden folders for AIs:** optional comma-separated list of private folders (e.g. `Banking, Payroll, Private`) hidden from all AI tools, including nested subfolders.
+- **Require draft review when sending attachments** *(ON by default)*: even in Full Autonomous Mode, outgoing emails with file attachments are saved to *Drafts* for your review.
+- **Max autonomous sends per hour** *(default `10`, `0` = unlimited)*: sliding-window rate cap preventing accidental email bursts.
+- **In-RAM attachment reading & token savings:** your AI can read **PDF, Word (`.docx`), Excel (`.xlsx`), text/CSV/JSON/HTML, and images** 100% in memory with zero disk writes, and look up frequent addresses fast via `search_contacts` without downloading full message bodies.
+- **Recent activity history:** review a clean business-language audit trail showing which assistant or user profile ran each action (passwords and confidential bodies are always scrubbed).
 
 ---
 
-## 4. Windows Tray (Hidden Icons), Silent Startup & Language
+### Step 5 · Multi-User Web & Mobile Access with Strict Mailbox Isolation (*OAuth 2.1*)
+
+```mermaid
+flowchart LR
+  MARIA["Maria · Windows Desktop<br/>Claude Desktop / ChatGPT / Cursor<br/>(local stdio)"]
+  VICTOR["Victor · Mobile or Web<br/>ChatGPT App / Claude App<br/>(HTTPS + OAuth 2.1 PKCE)"]
+  BRIDGE["WolfWare Mail Bridge<br/>Strict per-mailbox isolation<br/>• Maria → only maria@example.com<br/>• Victor → only victor@example.com"]
+
+  MARIA <-->|"Maria's mailbox only"| BRIDGE
+  VICTOR <-->|"Personal OAuth 2.1 code<br/>Victor's mailbox only"| BRIDGE
+```
+
+Want to access your email from the **ChatGPT or Claude web & mobile apps** — and even serve **multiple people** from one Windows PC (for instance **Maria** on desktop and **Victor** from his phone) with zero cross-mailbox visibility?
+
+1. Open **Connect Your AIs → Connect web AIs (ChatGPT Web, Claude.ai & remote MCP)** and toggle ON the **Local Streamable HTTP bridge** (binds strictly to `127.0.0.1`, opening zero router ports).
+2. Under **Per-user / device access codes**, create an isolated access code per person:
+   - Example: type **"Victor — Mobile"**, select only **`victor@example.com`**, and click **Create access**. His personal access code (`wwmb_u_...`) is copied straight to your clipboard.
+   - If **Maria** also uses mobile/web, create a second code **"Maria — Mobile"** assigned exclusively to **`maria@example.com`** *(and on a shared desktop you can also pass `--account maria@example.com` to her local `stdio` config)*.
+3. **Expose the bridge through a secure outbound HTTPS tunnel** (no open ports):
+   - For **Claude.ai Web / Mobile** & **ChatGPT Web / Mobile**: use **Cloudflare Tunnel** (`cloudflared tunnel --url http://127.0.0.1:38421` or a named tunnel on your own domain such as `https://mail-mcp.example.com`, and save that URL under *Public HTTPS tunnel URL*).
+   - For **ChatGPT Business / Developer**: you can also use OpenAI's official outbound `tunnel-client`.
+4. In **ChatGPT** or **Claude** (web or mobile), add a custom MCP connector pointing to `https://your-tunnel/mcp` with **OAuth** authentication. On the WolfWare Mail Bridge authorization page, **Victor enters his personal access code** and is connected **strictly to his own mailbox**.
+5. If Victor loses his phone, click **Pause** or **Delete** on his profile — his OAuth session is revoked immediately without affecting Maria.
+
+---
+
+## 4. Windows 11 Appearance, Tray (Hidden Icons), Silent Startup & Language
 
 Under **Permissions & Activity → Windows & Language settings**:
 
 - **App language:** choose *Automatic (Windows language)*, *Español (Castellano)*, or *English*. Updates the entire interface, built-in Visual Guide, AI prompts, and system tray menu immediately without restarting.
+- **Window material & Theme (Fluent Design 2):** switch live between *Mica Alt*, *Classic Mica*, and *Translucent Acrylic*, plus *Follow Windows theme*, *Light*, or *Dark* (with full High Contrast support).
 - **Start automatically with Windows (hidden in tray):** enabled by default on MSIX installs. When you sign in to Windows, WolfWare Mail Bridge starts silently in the notification tray with zero pop-up window. Toggle it off or on in 1 click.
 - **Keep hidden in Windows notification area on close:** clicking the window **X** minimizes the app neatly next to the Windows clock (click the **`^`** hidden-icons arrow on the taskbar).
   - **Left-click the WolfWare icon:** reopens the window instantly.
-  - **Right-click:** quick menu (*Open WolfWare Mail Bridge*, *Refresh mailbox counts*, *Exit*).
+  - **Right-click:** quick menu (*Open WolfWare Mail Bridge*, *Refresh mailbox counts*, ***Stop / Resume AI access***, and *Exit*).
 
 ---
 

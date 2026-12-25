@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
+using WolfWare.MailBridge.Core;
 using WolfWare.MailBridge.Core.AiClients;
 using WolfWare.MailBridge.Core.Localization;
 using WolfWare.MailBridge.Core.Security;
@@ -11,6 +13,7 @@ public sealed class WebMcpBridgeManager : IDisposable
     private readonly AppPreferencesStore _preferencesStore;
     private readonly WebMcpTokenStore _tokenStore;
     private readonly HttpClient _healthClient = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly Lock _syncLock = new();
 
     private Process? _serverProcess;
@@ -55,60 +58,96 @@ public sealed class WebMcpBridgeManager : IDisposable
 
     public async Task<(bool Succeeded, string Message)> StartAsync(int port, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        int normalizedPort = AppPreferencesStore.NormalizeWebMcpPort(port);
-        string? serverExe = ResolveBundledMcpServerExe();
-        if (string.IsNullOrWhiteSpace(serverExe))
+        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            return (false, AppLocalization.Get("WebMcp_ServerExeMissing"));
+            if (_disposed)
+            {
+                return (false, AppLocalization.Get("WebMcp_StartFailed"));
+            }
+
+            int normalizedPort = AppPreferencesStore.NormalizeWebMcpPort(port);
+            string? serverExe = ResolveBundledMcpServerExe();
+            if (string.IsNullOrWhiteSpace(serverExe))
+            {
+                return (false, AppLocalization.Get("WebMcp_ServerExeMissing"));
+            }
+
+            StopCurrentProcessUnlocked();
+            _ = _tokenStore.GetOrCreateToken();
+
+            ProcessStartInfo psi = new()
+            {
+                FileName = serverExe,
+                Arguments = string.Create(CultureInfo.InvariantCulture, $"--http --port {normalizedPort}"),
+                WorkingDirectory = Path.GetDirectoryName(serverExe) ?? AppContext.BaseDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = false,
+                RedirectStandardError = true,
+            };
+
+            Process? started = Process.Start(psi);
+            if (started is null)
+            {
+                return (false, AppLocalization.Get("WebMcp_StartFailed"));
+            }
+
+            bool committed = false;
+            try
+            {
+                started.EnableRaisingEvents = true;
+                started.Exited += OnServerProcessExited;
+                _ = DrainStandardErrorAsync(started);
+
+                bool healthy = await WaitForHealthAsync(normalizedPort, started, cancellationToken).ConfigureAwait(false);
+                if (!healthy || _disposed || started.HasExited)
+                {
+                    return (false, AppLocalization.Format("WebMcp_HealthFailed", normalizedPort));
+                }
+
+                lock (_syncLock)
+                {
+                    if (_disposed)
+                    {
+                        return (false, AppLocalization.Get("WebMcp_StartFailed"));
+                    }
+
+                    _serverProcess = started;
+                    _runningPort = normalizedPort;
+                    committed = true;
+                }
+
+                NotifyStateChanged();
+                return (true, AppLocalization.Format("WebMcp_StartedMsg", EndpointUrl));
+            }
+            finally
+            {
+                if (!committed)
+                {
+                    TerminateAndDisposeProcess(started);
+                    NotifyStateChanged();
+                }
+            }
         }
-
-        StopInternal();
-        _ = _tokenStore.GetOrCreateToken();
-
-        ProcessStartInfo psi = new()
+        finally
         {
-            FileName = serverExe,
-            Arguments = string.Create(CultureInfo.InvariantCulture, $"--http --port {normalizedPort}"),
-            WorkingDirectory = Path.GetDirectoryName(serverExe) ?? AppContext.BaseDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = false,
-            RedirectStandardError = true,
-        };
-
-        Process? started = Process.Start(psi);
-        if (started is null)
-        {
-            return (false, AppLocalization.Get("WebMcp_StartFailed"));
+            _lifecycleGate.Release();
         }
-
-        // Drenar stderr en segundo plano para evitar bloqueo de búfer del proceso hijo
-        _ = DrainStandardErrorAsync(started);
-
-        lock (_syncLock)
-        {
-            _serverProcess = started;
-            _runningPort = normalizedPort;
-        }
-
-        bool healthy = await WaitForHealthAsync(normalizedPort, started, cancellationToken).ConfigureAwait(false);
-        if (!healthy)
-        {
-            StopInternal();
-            NotifyStateChanged();
-            return (false, AppLocalization.Format("WebMcp_HealthFailed", normalizedPort));
-        }
-
-        NotifyStateChanged();
-        return (true, AppLocalization.Format("WebMcp_StartedMsg", EndpointUrl));
     }
 
     public void Stop()
     {
-        StopInternal();
-        NotifyStateChanged();
+        _lifecycleGate.Wait();
+        try
+        {
+            StopCurrentProcessUnlocked();
+            NotifyStateChanged();
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
     }
 
     public void Dispose()
@@ -119,8 +158,17 @@ public sealed class WebMcpBridgeManager : IDisposable
         }
 
         _disposed = true;
-        StopInternal();
-        _healthClient.Dispose();
+        _lifecycleGate.Wait();
+        try
+        {
+            StopCurrentProcessUnlocked();
+            _healthClient.Dispose();
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+            _lifecycleGate.Dispose();
+        }
     }
 
     private async Task<bool> WaitForHealthAsync(int port, Process process, CancellationToken cancellationToken)
@@ -128,7 +176,7 @@ public sealed class WebMcpBridgeManager : IDisposable
         Uri healthUri = new(WebMcpCommandBuilder.BuildHealthEndpointUrl(port));
         for (int attempt = 0; attempt < 20; attempt++)
         {
-            if (process.HasExited)
+            if (_disposed || process.HasExited)
             {
                 return false;
             }
@@ -136,12 +184,18 @@ public sealed class WebMcpBridgeManager : IDisposable
             try
             {
                 using HttpResponseMessage response = await _healthClient.GetAsync(healthUri, cancellationToken).ConfigureAwait(false);
-                if (response.IsSuccessStatusCode)
+                if (response.IsSuccessStatusCode && !process.HasExited)
                 {
-                    return true;
+                    string json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    using JsonDocument doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("service", out JsonElement svc)
+                        && string.Equals(svc.GetString(), MailBridgeMetadata.Slug, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
                 }
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or ObjectDisposedException && !cancellationToken.IsCancellationRequested)
             {
                 Debug.WriteLine($"[WebMcp] Waiting for health endpoint: {ex.Message}");
             }
@@ -150,6 +204,25 @@ public sealed class WebMcpBridgeManager : IDisposable
         }
 
         return false;
+    }
+
+    private void OnServerProcessExited(object? sender, EventArgs e)
+    {
+        bool wasActive = false;
+        lock (_syncLock)
+        {
+            if (ReferenceEquals(_serverProcess, sender))
+            {
+                _serverProcess = null;
+                _runningPort = 0;
+                wasActive = true;
+            }
+        }
+
+        if (wasActive && !_disposed)
+        {
+            NotifyStateChanged();
+        }
     }
 
     private static async Task DrainStandardErrorAsync(Process process)
@@ -167,7 +240,7 @@ public sealed class WebMcpBridgeManager : IDisposable
         }
     }
 
-    private void StopInternal()
+    private void StopCurrentProcessUnlocked()
     {
         Process? toStop;
         lock (_syncLock)
@@ -177,26 +250,30 @@ public sealed class WebMcpBridgeManager : IDisposable
             _runningPort = 0;
         }
 
-        if (toStop is null)
+        if (toStop is not null)
         {
-            return;
+            TerminateAndDisposeProcess(toStop);
         }
+    }
 
+    private void TerminateAndDisposeProcess(Process process)
+    {
         try
         {
-            if (!toStop.HasExited)
+            process.Exited -= OnServerProcessExited;
+            if (!process.HasExited)
             {
-                toStop.Kill(entireProcessTree: true);
-                _ = toStop.WaitForExit(3_000);
+                process.Kill(entireProcessTree: true);
+                _ = process.WaitForExit(3_000);
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException)
         {
             Debug.WriteLine(ex.Message);
         }
         finally
         {
-            toStop.Dispose();
+            process.Dispose();
         }
     }
 

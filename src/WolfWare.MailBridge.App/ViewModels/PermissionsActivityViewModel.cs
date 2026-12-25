@@ -367,16 +367,29 @@ public sealed partial class PermissionsActivityViewModel : ObservableObject
     {
         try
         {
-            string target = string.IsNullOrWhiteSpace(OutgoingAttachmentsDirectory)
+            string raw = string.IsNullOrWhiteSpace(OutgoingAttachmentsDirectory)
                 ? _paths.DefaultOutgoingAttachmentsDirectory
-                : Path.GetFullPath(OutgoingAttachmentsDirectory.Trim());
+                : OutgoingAttachmentsDirectory.Trim();
+            string target = Path.GetFullPath(raw);
+
+            // Fail-closed: permitir únicamente unidades locales estándar Windows (vetar UNC \\host\share y symlinks)
+            if (target.Length < 3 || !char.IsAsciiLetter(target[0]) || target[1] != ':' || target[2] != '\\')
+            {
+                throw new InvalidOperationException(AppLocalization.Get("Attach_BlockedSensitivePath"));
+            }
+
+            WolfWare.MailBridge.Core.Mail.AttachmentPathGuard.AssertPathNotSymlinkOrJunction(
+                target,
+                AppLocalization.Get("Attach_DirSymlinkBlocked"));
             _ = Directory.CreateDirectory(target);
-            using Process? proc = Process.Start(new ProcessStartInfo
+
+            ProcessStartInfo psi = new()
             {
                 FileName = "explorer.exe",
-                Arguments = $"\"{target}\"",
-                UseShellExecute = true,
-            });
+                UseShellExecute = false,
+            };
+            psi.ArgumentList.Add(target);
+            using Process? proc = Process.Start(psi);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

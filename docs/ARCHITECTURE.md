@@ -10,10 +10,10 @@ La solución está dividida en 4 proyectos con separación estricta de responsab
 
 | Proyecto | Target | Responsabilidad | Restricciones de dependencia |
 | :--- | :--- | :--- | :--- |
-| `src/WolfWare.MailBridge.Core` | `net11.0` | Dominio, gestión multicuenta, almacén cifrado DPAPI, localización ES/EN, motor Autodiscover v2, servicios IMAP/SMTP (`MailKit 5`), gestor de clientes MCP, `LogScrubber` e historial de actividad | **Cero dependencias** de WinUI 3 (`Microsoft.WindowsAppSDK`) ni de `ModelContextProtocol` |
-| `src/WolfWare.MailBridge.McpServer` | `net11.0` | Ejecutable CLI de servidor MCP sobre `stdio` (22 herramientas, 0 bytes en `stdout` fuera de JSON-RPC, logs saneados en `stderr`) | Depende únicamente de `Core`, `Microsoft.Extensions.Hosting` y `ModelContextProtocol` |
-| `src/WolfWare.MailBridge.App` | `net11.0-windows10.0.26100.0` | Aplicación de escritorio 100 % nativa **WinUI 3 / Fluent Design 2** (MVVM con `CommunityToolkit.Mvvm`), bandeja del sistema, instancia única, `StartupTask` y empaquetado MSIX | Depende de `Core`, `Microsoft.WindowsAppSDK` y `CommunityToolkit.WinUI` |
-| `tests/WolfWare.MailBridge.Tests` | `net11.0` | Suite determinista **xUnit v3** (125+ pruebas sin llamadas a red externa real) | Prueba `Core`, `McpServer`, paridad de recursos ES/EN, activos e invariantes arquitectónicos |
+| `src/WolfWare.MailBridge.Core` | `net11.0` | Dominio, gestión multicuenta, almacén cifrado DPAPI, perfiles multiusuario y alcance `McpCallerScope`, localización ES/EN, motor Autodiscover v2, servicios IMAP/SMTP (`MailKit 5`), extracción de adjuntos en RAM (`PdfPig` + OOXML nativo), gestor de clientes MCP, `LogScrubber`, `SendRateLimiter` e historial de actividad | **Cero dependencias** de WinUI 3 (`Microsoft.WindowsAppSDK`) ni de `ModelContextProtocol` |
+| `src/WolfWare.MailBridge.McpServer` | `net11.0` | Ejecutable dual de servidor MCP (`stdio` por defecto + `--http` Streamable HTTP sobre `127.0.0.1` con OAuth 2.1 PKCE `S256`, **24 herramientas**, 0 bytes en `stdout` fuera de JSON-RPC y logs saneados en `stderr`) | Depende únicamente de `Core`, `Microsoft.AspNetCore.App`, `Microsoft.Extensions.Hosting`, `ModelContextProtocol` y `ModelContextProtocol.AspNetCore` |
+| `src/WolfWare.MailBridge.App` | `net11.0-windows10.0.26100.0` | Aplicación de escritorio 100 % nativa **WinUI 3 / Fluent Design 2** (MVVM con `CommunityToolkit.Mvvm`), bandeja del sistema con *Kill-Switch*, instancia única, gestor del puente web, `StartupTask` y empaquetado MSIX | Depende de `Core`, `Microsoft.WindowsAppSDK` y `CommunityToolkit.WinUI` |
+| `tests/WolfWare.MailBridge.Tests` | `net11.0` | Suite determinista **xUnit v3** (130+ pruebas sin llamadas a red externa real) | Prueba `Core`, `McpServer`, OAuth 2.1, aislamiento multiusuario, extracción PDF/DOCX/XLSX/imágenes, paridad ES/EN, activos e invariantes arquitectónicos |
 
 La gestión centralizada de versiones NuGet se define en [`Directory.Packages.props`](../Directory.Packages.props) y la configuración común del compilador en [`Directory.Build.props`](../Directory.Build.props).
 
@@ -47,11 +47,12 @@ El asistente descubre y valida servidores IMAP/SMTP en una cascada de 4 fases co
 - Metadatos de adjuntos vía `BODYSTRUCTURE` (cero descarga binaria innecesaria) y descarga por partes (`GetBodyPartAsync`) con límites de tamaño y `AttachmentPathGuard` (protección contra *path traversal*, symlinks, rutas UNC, NTFS ADS, dispositivos Win32 y rutas sensibles del perfil).
 - `HtmlEmailProcessor`: conversión HTML → texto plano y sanitizador HTML saliente por lista blanca en tiempo lineal $O(N)$ sin expresiones regulares vulnerables a ReDoS.
 
-### 2.4 Servidor MCP (`McpServer`)
-- Implementa **22 herramientas MCP** sobre `stdio` con el SDK oficial `ModelContextProtocol`.
-- `stdout` se reserva estrictamente al protocolo JSON-RPC; cualquier traza se redirige a `stderr` pasando por `ScrubbingConsoleFormatter` + `LogScrubber`.
-- **Control de permisos:** por cuenta se puede elegir *Solo lectura*, *Lectura y borradores*, *Poderes totales supervisados* o *Modo Autónomo Total*. En modo supervisado, los envíos y borrados nunca dependen de parámetros enviados por el modelo.
-- **Defensa anti-*prompt injection*:** todo contenido externo de correos se delimita con fronteras criptográficas por invocación (`[BOUNDARY:<nonce>]`) y avisos de datos no confiables.
+### 2.4 Servidor MCP dual (`stdio` + Streamable HTTP / OAuth 2.1) y aislamiento multiusuario (`McpServer`)
+- Implementa **24 herramientas MCP** con `ModelContextProtocol 2.5.0` (incluyendo `read_attachment` en RAM con `AttachmentContentExtractor` / `OfficeAttachmentExtractor`, `search_contacts` vía `ContactEnvelopeAggregator` y presupuestos de caracteres en `get_email`/`get_thread`).
+- **Transporte `stdio` (por defecto):** `stdout` reservado estrictamente a JSON-RPC; soporta `--account <id-o-email>` para fijar un único buzón en escritorios compartidos.
+- **Transporte Streamable HTTP (`--http --port 38421`, *opt-in*):** ligado exclusivamente a `IPAddress.Loopback` (`127.0.0.1`), validación estricta de `Origin` (anti-DNS-rebinding), `/health` restringido a loopback sin `X-Forwarded-Host` y soporte nativo **OAuth 2.1 + PKCE `S256` + RFC 9728 + RFC 8414 + RFC 7591** (`OAuth21Endpoints`, `OAuth21AuthorizePage`, `OAuth21SessionStore`) con página de consentimiento CSP-strict sin `<style>` ni `<script>` inline.
+- **Aislamiento multiusuario anti-IDOR:** cada perfil creado en `WebMcpClientProfileStore` fija `AllowedAccountIds` y se propaga mediante `McpCallerScopeAmbient` (`AsyncLocal`) en cada petición stateless HTTP, filtrando `list_accounts` y `ResolveAccountAsync` y permitiendo revocación inmediata (0 ms).
+- **Guardarraíles fail-closed:** `AppPreferencesStore.LoadStrict()` para el *Kill-Switch* global y carpeta segura de adjuntos salientes, `FolderAccessPolicy` por segmentos IMAP (bloqueo de Spam + carpetas ocultas anidadas), `SendRateLimiter` con reserva atómica bajo `Mutex` (`TryAcquireSlot`/`ReleaseSlot`), confirmación obligatoria en borrador para envíos con adjuntos y delimitadores anti-*prompt injection* (`[BOUNDARY:<nonce>]`).
 
 ### 2.5 Interfaz nativa WinUI 3 (`App`)
 - **100 % nativa WinUI 3 / Fluent Design 2:** cero `WebView`, cero HTML/CSS para la interfaz.
@@ -84,9 +85,10 @@ dotnet package list --deprecated
 
 ### Empaquetado compartido MSIX y Portable
 Para reducir el tamaño final de descarga, la app WinUI 3 y `WolfWare.MailBridge.McpServer.exe` comparten un **único runtime `.NET 11`** en el directorio raíz mediante:
-- [`scripts/Stage-SharedMcpPayload.ps1`](../scripts/Stage-SharedMcpPayload.ps1): calcula el delta de archivos exclusivos de `McpServer` sin duplicar bibliotecas ni colisionar en MSIX.
+- [`scripts/Test-RepoGuardrails.ps1`](../scripts/Test-RepoGuardrails.ps1): verifica secretos, `#pragma`/`<NoWarn>`, `catch {}` vacíos, TLS fail-closed, cero WebView y colores del Brand Kit en CI y Release.
+- [`scripts/Stage-SharedMcpPayload.ps1`](../scripts/Stage-SharedMcpPayload.ps1): calcula el delta de archivos exclusivos de `McpServer` (incluyendo `Microsoft.AspNetCore.App` y preservando la versión mayor en colisiones de DLL) sin duplicar bibliotecas ni colisionar en MSIX.
 - [`scripts/Verify-PeArchitecture.ps1`](../scripts/Verify-PeArchitecture.ps1): verifica las cabeceras PE exactas (`AMD64 0x8664` / `ARM64 0xAA64`).
-- [`scripts/Test-McpSmoke.ps1`](../scripts/Test-McpSmoke.ps1): valida el arranque real *stdio* JSON-RPC `initialize` con 0 bytes ajenos en `stdout`.
+- [`scripts/Test-McpSmoke.ps1`](../scripts/Test-McpSmoke.ps1): valida el arranque real *stdio* JSON-RPC `initialize` con 0 bytes ajenos en `stdout` y el puente Streamable HTTP + descubrimiento OAuth 2.1 (`/.well-known/*`, `401` RFC 9728 y `403` anti-DNS-rebinding).
 
 ---
 

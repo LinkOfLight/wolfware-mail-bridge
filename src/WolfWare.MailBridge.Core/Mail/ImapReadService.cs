@@ -50,16 +50,19 @@ public sealed class ImapReadService : IMailReadService
             .Where(f => _session.IsFolderVisible(account, f.Role, f.FullName, f.Name))
             .ToList();
 
-        int total = allFolderInfos.Where(f => f.CanHoldMessages && f.Role != FolderRole.Archive).Sum(f => f.TotalMessages);
-        int inbox = allFolderInfos.Where(f => f.Role == FolderRole.Inbox).Sum(f => f.TotalMessages);
-        int unread = allFolderInfos.Where(f => f.Role == FolderRole.Inbox).Sum(f => f.UnreadMessages);
-        int drafts = allFolderInfos.Where(f => f.Role == FolderRole.Drafts).Sum(f => f.TotalMessages);
-        int sent = allFolderInfos.Where(f => f.Role == FolderRole.Sent).Sum(f => f.TotalMessages);
-        int trash = allFolderInfos.Where(f => f.Role == FolderRole.Trash).Sum(f => f.TotalMessages);
-        int junk = _session.ExecutionOrigin == MailExecutionOrigin.McpAi && account.EffectivePermissions.BlockSpamFolder
-            ? 0
-            : allFolderInfos.Where(f => f.Role == FolderRole.Junk).Sum(f => f.TotalMessages);
-        int archive = allFolderInfos.Where(f => f.Role == FolderRole.Archive).Sum(f => f.TotalMessages);
+        // En contexto MCP IA, calcular totales únicamente sobre carpetas visibles (cero fuga por diferencia de carpetas ocultas/Spam)
+        List<FolderInfo> statsSource = _session.ExecutionOrigin == MailExecutionOrigin.McpAi
+            ? visibleFolders
+            : allFolderInfos;
+
+        int total = statsSource.Where(f => f.CanHoldMessages && f.Role != FolderRole.Archive).Sum(f => f.TotalMessages);
+        int inbox = statsSource.Where(f => f.Role == FolderRole.Inbox).Sum(f => f.TotalMessages);
+        int unread = statsSource.Where(f => f.Role == FolderRole.Inbox).Sum(f => f.UnreadMessages);
+        int drafts = statsSource.Where(f => f.Role == FolderRole.Drafts).Sum(f => f.TotalMessages);
+        int sent = statsSource.Where(f => f.Role == FolderRole.Sent).Sum(f => f.TotalMessages);
+        int trash = statsSource.Where(f => f.Role == FolderRole.Trash).Sum(f => f.TotalMessages);
+        int junk = statsSource.Where(f => f.Role == FolderRole.Junk).Sum(f => f.TotalMessages);
+        int archive = statsSource.Where(f => f.Role == FolderRole.Archive).Sum(f => f.TotalMessages);
 
         if (total == 0 && archive > 0)
         {
@@ -67,7 +70,10 @@ public sealed class ImapReadService : IMailReadService
         }
 
         DateTimeOffset checkedAt = _timeProvider.GetUtcNow();
-        await _accountStore.UpdateLastMailboxCountAsync(account.Id, total, unread, checkedAt, cancellationToken).ConfigureAwait(false);
+        if (_session.ExecutionOrigin == MailExecutionOrigin.DesktopApp)
+        {
+            await _accountStore.UpdateLastMailboxCountAsync(account.Id, total, unread, checkedAt, cancellationToken).ConfigureAwait(false);
+        }
         await _activityLog.AppendAsync(
             _session.ActivitySourceLabel,
             "get_mailbox_stats",
@@ -363,10 +369,10 @@ public sealed class ImapReadService : IMailReadService
             throw new InvalidOperationException(AppLocalization.Format("Mail_AttachmentNotFound", attachmentNameOrPartId));
         }
 
-        long declaredSize = selectedPart.ContentDisposition?.Size is long dispSize && dispSize >= 0
-            ? dispSize
-            : selectedPart.Octets;
-        if (declaredSize > AttachmentContentExtractor.MaxMemoryExtractionBytes)
+        // Anti-spoofing: comprobar tanto Content-Disposition.Size como Octets reales reportados por IMAP BODYSTRUCTURE
+        long dispSize = selectedPart.ContentDisposition?.Size is long s && s >= 0 ? s : 0;
+        long maxWireOctets = (long)(AttachmentContentExtractor.MaxMemoryExtractionBytes * 1.45);
+        if (dispSize > AttachmentContentExtractor.MaxMemoryExtractionBytes || selectedPart.Octets > maxWireOctets)
         {
             string maxMb = (AttachmentContentExtractor.MaxMemoryExtractionBytes / (1024.0 * 1024.0)).ToString("0.#", AppLocalization.CurrentCulture);
             throw new InvalidOperationException(AppLocalization.Format("Attach_TooLarge", maxMb));
@@ -384,7 +390,8 @@ public sealed class ImapReadService : IMailReadService
             rawFileName,
             selectedEntity.ContentType.MimeType,
             bytes,
-            maxChars);
+            maxChars,
+            cancellationToken);
 
         await _activityLog.AppendAsync(
             _session.ActivitySourceLabel,
@@ -502,10 +509,16 @@ public sealed class ImapReadService : IMailReadService
             throw new InvalidOperationException(AppLocalization.Format("Mail_AttachmentNotFound", attachmentNameOrPartId));
         }
 
-        // Validar límite de 25 MB ANTES de descargar el adjunto por red a RAM
-        long declaredSize = selectedPart.ContentDisposition?.Size is long dispSize && dispSize >= 0
-            ? dispSize
-            : selectedPart.Octets;
+        // Validar límite de 25 MB ANTES de descargar por red (comprobando Octets reales contra spoofing de Content-Disposition.Size)
+        long dispSize = selectedPart.ContentDisposition?.Size is long ds && ds >= 0 ? ds : 0;
+        long maxWireOctets = (long)(AttachmentPathGuard.DefaultMaxAttachmentBytes * 1.45);
+        if (selectedPart.Octets > maxWireOctets)
+        {
+            string maxMb = (AttachmentPathGuard.DefaultMaxAttachmentBytes / (1024.0 * 1024.0)).ToString("0.#", AppLocalization.CurrentCulture);
+            throw new InvalidOperationException(AppLocalization.Format("Attach_TooLarge", maxMb));
+        }
+
+        long declaredSize = dispSize > 0 ? dispSize : selectedPart.Octets;
         string rawFileName = ImapMessageMapper.GetBodyPartFileName(selectedPart, parts.IndexOf(selectedPart) + 1);
         string safeTargetPath = AttachmentPathGuard.ResolveSafeDownloadPath(
             safeBaseDir,

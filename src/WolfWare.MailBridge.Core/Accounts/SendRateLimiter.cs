@@ -5,8 +5,8 @@ using WolfWare.MailBridge.Core.Security;
 namespace WolfWare.MailBridge.Core.Accounts;
 
 /// <remarks>
-/// Ventana deslizante de 1 hora por cuenta persistida en send-rate.json para limitar envíos autónomos
-/// entre procesos MCP stdio y Streamable HTTP.
+/// Ventana deslizante de 1 hora por cuenta persistida en send-rate.json con reserva atómica bajo Mutex
+/// (previene bypass TOCTOU por ráfagas paralelas entre procesos stdio y Streamable HTTP).
 /// </remarks>
 public sealed class SendRateLimiter
 {
@@ -26,6 +26,90 @@ public sealed class SendRateLimiter
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    public PermissionDecision TryAcquireSlot(
+        string accountId,
+        int maxSendsPerHour,
+        out Guid slotId,
+        AppLanguage? language = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(accountId);
+        if (maxSendsPerHour <= 0)
+        {
+            slotId = Guid.Empty;
+            return new PermissionDecision(PermissionOutcome.Allowed);
+        }
+
+        Guid acquiredId = Guid.Empty;
+        PermissionDecision decision = NamedMutexGuard.Execute(
+            _paths.SendRateMutexName,
+            AppLocalization.Get("Store_PrefsMutexTimeout"),
+            () =>
+            {
+                _paths.EnsureDirectories();
+                DateTimeOffset now = _timeProvider.GetUtcNow();
+                DateTimeOffset cutoff = now - WindowDuration;
+                Dictionary<string, List<SendSlotEntry>> state = LoadStateFailClosedUnlocked();
+                PruneExpiredUnlocked(state, cutoff);
+
+                if (!state.TryGetValue(accountId, out List<SendSlotEntry>? recent))
+                {
+                    recent = [];
+                    state[accountId] = recent;
+                }
+
+                if (recent.Count >= maxSendsPerHour)
+                {
+                    DateTimeOffset oldest = recent.Min(s => s.TimestampUtc);
+                    DateTimeOffset nextFreeAt = oldest + WindowDuration;
+                    int waitMinutes = Math.Max(1, (int)Math.Ceiling((nextFreeAt - now).TotalMinutes));
+                    return new PermissionDecision(
+                        PermissionOutcome.Denied,
+                        AppLocalization.Format("Perm_SendRateLimitExceeded", language, maxSendsPerHour, waitMinutes));
+                }
+
+                acquiredId = Guid.NewGuid();
+                recent.Add(new SendSlotEntry(acquiredId, now));
+                SaveStateUnlocked(state);
+                return new PermissionDecision(PermissionOutcome.Allowed);
+            });
+
+        slotId = acquiredId;
+        return decision;
+    }
+
+    public void ReleaseSlot(string accountId, Guid slotId)
+    {
+        if (string.IsNullOrWhiteSpace(accountId) || slotId == Guid.Empty)
+        {
+            return;
+        }
+
+        NamedMutexGuard.Execute(
+            _paths.SendRateMutexName,
+            AppLocalization.Get("Store_PrefsMutexTimeout"),
+            () =>
+            {
+                if (!File.Exists(_paths.SendRateFilePath))
+                {
+                    return true;
+                }
+
+                Dictionary<string, List<SendSlotEntry>> state = LoadStateFailClosedUnlocked();
+                if (state.TryGetValue(accountId, out List<SendSlotEntry>? entries)
+                    && entries.RemoveAll(s => s.Id == slotId) > 0)
+                {
+                    if (entries.Count == 0)
+                    {
+                        state.Remove(accountId);
+                    }
+
+                    SaveStateUnlocked(state);
+                }
+
+                return true;
+            });
+    }
+
     public PermissionDecision Evaluate(string accountId, int maxSendsPerHour, AppLanguage? language = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(accountId);
@@ -41,20 +125,20 @@ public sealed class SendRateLimiter
             {
                 DateTimeOffset now = _timeProvider.GetUtcNow();
                 DateTimeOffset cutoff = now - WindowDuration;
-                Dictionary<string, List<DateTimeOffset>> state = LoadStateUnlocked();
+                Dictionary<string, List<SendSlotEntry>> state = LoadStateFailClosedUnlocked();
 
-                if (!state.TryGetValue(accountId, out List<DateTimeOffset>? timestamps))
+                if (!state.TryGetValue(accountId, out List<SendSlotEntry>? entries))
                 {
                     return new PermissionDecision(PermissionOutcome.Allowed);
                 }
 
-                List<DateTimeOffset> recent = timestamps.Where(t => t > cutoff).OrderBy(t => t).ToList();
+                List<SendSlotEntry> recent = entries.Where(t => t.TimestampUtc > cutoff).OrderBy(t => t.TimestampUtc).ToList();
                 if (recent.Count < maxSendsPerHour)
                 {
                     return new PermissionDecision(PermissionOutcome.Allowed);
                 }
 
-                DateTimeOffset nextFreeAt = recent[0] + WindowDuration;
+                DateTimeOffset nextFreeAt = recent[0].TimestampUtc + WindowDuration;
                 int waitMinutes = Math.Max(1, (int)Math.Ceiling((nextFreeAt - now).TotalMinutes));
                 return new PermissionDecision(
                     PermissionOutcome.Denied,
@@ -74,31 +158,17 @@ public sealed class SendRateLimiter
                 _paths.EnsureDirectories();
                 DateTimeOffset now = _timeProvider.GetUtcNow();
                 DateTimeOffset cutoff = now - WindowDuration;
-                Dictionary<string, List<DateTimeOffset>> state = LoadStateUnlocked();
+                Dictionary<string, List<SendSlotEntry>> state = LoadStateFailClosedUnlocked();
+                PruneExpiredUnlocked(state, cutoff);
 
-                // Purgar entradas caducadas de todas las cuentas
-                foreach (string key in state.Keys.ToArray())
-                {
-                    List<DateTimeOffset> fresh = state[key].Where(t => t > cutoff).ToList();
-                    if (fresh.Count == 0)
-                    {
-                        state.Remove(key);
-                    }
-                    else
-                    {
-                        state[key] = fresh;
-                    }
-                }
-
-                if (!state.TryGetValue(accountId, out List<DateTimeOffset>? accountList))
+                if (!state.TryGetValue(accountId, out List<SendSlotEntry>? accountList))
                 {
                     accountList = [];
                     state[accountId] = accountList;
                 }
 
-                accountList.Add(now);
-                string json = JsonSerializer.Serialize(state, JsonOptions);
-                AtomicFileStorage.WriteTextAtomically(_paths.SendRateFilePath, json, restrictAcl: true);
+                accountList.Add(new SendSlotEntry(Guid.NewGuid(), now));
+                SaveStateUnlocked(state);
                 return true;
             });
     }
@@ -113,31 +183,53 @@ public sealed class SendRateLimiter
             () =>
             {
                 DateTimeOffset cutoff = _timeProvider.GetUtcNow() - WindowDuration;
-                Dictionary<string, List<DateTimeOffset>> state = LoadStateUnlocked();
-                return state.TryGetValue(accountId, out List<DateTimeOffset>? list)
-                    ? list.Count(t => t > cutoff)
+                Dictionary<string, List<SendSlotEntry>> state = LoadStateFailClosedUnlocked();
+                return state.TryGetValue(accountId, out List<SendSlotEntry>? list)
+                    ? list.Count(t => t.TimestampUtc > cutoff)
                     : 0;
             });
     }
 
-    private Dictionary<string, List<DateTimeOffset>> LoadStateUnlocked()
+    private static void PruneExpiredUnlocked(Dictionary<string, List<SendSlotEntry>> state, DateTimeOffset cutoff)
+    {
+        foreach (string key in state.Keys.ToArray())
+        {
+            List<SendSlotEntry> fresh = state[key].Where(t => t.TimestampUtc > cutoff).ToList();
+            if (fresh.Count == 0)
+            {
+                state.Remove(key);
+            }
+            else
+            {
+                state[key] = fresh;
+            }
+        }
+    }
+
+    private Dictionary<string, List<SendSlotEntry>> LoadStateFailClosedUnlocked()
     {
         if (!File.Exists(_paths.SendRateFilePath))
         {
-            return new Dictionary<string, List<DateTimeOffset>>(StringComparer.OrdinalIgnoreCase);
+            return new Dictionary<string, List<SendSlotEntry>>(StringComparer.OrdinalIgnoreCase);
         }
 
-        try
+        string json = AtomicFileStorage.ReadAllTextShared(_paths.SendRateFilePath);
+        if (string.IsNullOrWhiteSpace(json))
         {
-            string json = AtomicFileStorage.ReadAllTextShared(_paths.SendRateFilePath);
-            Dictionary<string, List<DateTimeOffset>>? loaded = JsonSerializer.Deserialize<Dictionary<string, List<DateTimeOffset>>>(json, JsonOptions);
-            return loaded is null
-                ? new Dictionary<string, List<DateTimeOffset>>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, List<DateTimeOffset>>(loaded, StringComparer.OrdinalIgnoreCase);
+            return new Dictionary<string, List<SendSlotEntry>>(StringComparer.OrdinalIgnoreCase);
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return new Dictionary<string, List<DateTimeOffset>>(StringComparer.OrdinalIgnoreCase);
-        }
+
+        Dictionary<string, List<SendSlotEntry>>? loaded = JsonSerializer.Deserialize<Dictionary<string, List<SendSlotEntry>>>(json, JsonOptions);
+        return loaded is null
+            ? new Dictionary<string, List<SendSlotEntry>>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, List<SendSlotEntry>>(loaded, StringComparer.OrdinalIgnoreCase);
     }
+
+    private void SaveStateUnlocked(Dictionary<string, List<SendSlotEntry>> state)
+    {
+        string json = JsonSerializer.Serialize(state, JsonOptions);
+        AtomicFileStorage.WriteTextAtomically(_paths.SendRateFilePath, json, restrictAcl: true);
+    }
+
+    private sealed record SendSlotEntry(Guid Id, DateTimeOffset TimestampUtc);
 }

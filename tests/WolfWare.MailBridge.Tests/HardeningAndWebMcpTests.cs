@@ -39,7 +39,10 @@ public sealed class HardeningAndWebMcpTests : IDisposable
 
         Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "Bancos", "Bancos", MailExecutionOrigin.McpAi).IsAllowed);
         Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "Bancos/Extractos", "Extractos", MailExecutionOrigin.McpAi).IsAllowed);
+        Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "INBOX.Bancos.Extractos", "Extractos", MailExecutionOrigin.McpAi).IsAllowed);
+        Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "Trabajo/Bancos/2026", "2026", MailExecutionOrigin.McpAi).IsAllowed);
         Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "Nóminas/2026", "2026", MailExecutionOrigin.McpAi).IsAllowed);
+        Assert.False(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "INBOX.Nóminas.2026", "2026", MailExecutionOrigin.McpAi).IsAllowed);
         Assert.True(FolderAccessPolicy.Evaluate(account, FolderRole.Inbox, "INBOX", "INBOX", MailExecutionOrigin.McpAi).IsAllowed);
         Assert.True(FolderAccessPolicy.Evaluate(account, FolderRole.Custom, "Proyectos", "Proyectos", MailExecutionOrigin.McpAi).IsAllowed);
 
@@ -88,14 +91,21 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 12, 25, 10, 0, 0, TimeSpan.Zero));
         SendRateLimiter limiter = new(paths, clock);
 
-        Assert.True(limiter.Evaluate("acc-1", maxSendsPerHour: 2).IsAllowed);
-        limiter.RecordSend("acc-1");
+        Assert.True(limiter.TryAcquireSlot("acc-1", maxSendsPerHour: 2, out Guid slot1).IsAllowed);
+        Assert.NotEqual(Guid.Empty, slot1);
         clock.Advance(TimeSpan.FromMinutes(10));
-        limiter.RecordSend("acc-1");
+        Assert.True(limiter.TryAcquireSlot("acc-1", maxSendsPerHour: 2, out Guid slot2).IsAllowed);
 
-        PermissionDecision blocked = limiter.Evaluate("acc-1", maxSendsPerHour: 2);
+        PermissionDecision blocked = limiter.TryAcquireSlot("acc-1", maxSendsPerHour: 2, out Guid deniedSlot);
         Assert.Equal(PermissionOutcome.Denied, blocked.Outcome);
+        Assert.Equal(Guid.Empty, deniedSlot);
         Assert.Equal(2, limiter.GetRecentSendCount("acc-1"));
+
+        // Liberar slot tras error previo a SMTP devuelve el cupo inmediatamente
+        limiter.ReleaseSlot("acc-1", slot2);
+        Assert.Equal(1, limiter.GetRecentSendCount("acc-1"));
+        Assert.True(limiter.TryAcquireSlot("acc-1", maxSendsPerHour: 2, out _).IsAllowed);
+        Assert.Equal(PermissionOutcome.Denied, limiter.Evaluate("acc-1", maxSendsPerHour: 2).Outcome);
 
         // Otras cuentas y cuentas sin límite (0) no quedan afectadas
         Assert.True(limiter.Evaluate("acc-2", maxSendsPerHour: 2).IsAllowed);
@@ -137,21 +147,23 @@ public sealed class HardeningAndWebMcpTests : IDisposable
     [Fact]
     public void AttachmentContentExtractor_ExtractsTextDocxXlsxImagesAndRejectsXxeAndSvg()
     {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
         // 1. Texto plano con truncado
         string longText = new('A', 1200);
-        ReadAttachmentResultDto txt = AttachmentContentExtractor.Extract("notas.txt", "text/plain", Encoding.UTF8.GetBytes(longText), maxChars: 600);
+        ReadAttachmentResultDto txt = AttachmentContentExtractor.Extract("notas.txt", "text/plain", Encoding.UTF8.GetBytes(longText), maxChars: 600, cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Text, txt.Kind);
         Assert.True(txt.WasTruncated);
         Assert.Equal(600, txt.ExtractedText?.Length);
 
-        // 2. DOCX nativo en RAM
+        // 2. DOCX nativo en RAM (incluye nodos <w:t> adyacentes sin espacios para verificar máquina de estados XML)
         byte[] docxBytes = BuildZip(new Dictionary<string, string>
         {
             ["word/document.xml"] = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                   <w:body>
-                    <w:p><w:r><w:t>Factura 2026-001</w:t></w:r></w:p>
+                    <w:p><w:r><w:t>Factura </w:t><w:t>2026-001</w:t></w:r></w:p>
                     <w:p><w:r><w:t>Importe total: 450 EUR</w:t></w:r></w:p>
                   </w:body>
                 </w:document>
@@ -160,7 +172,8 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         ReadAttachmentResultDto docx = AttachmentContentExtractor.Extract(
             "factura.docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            docxBytes);
+            docxBytes,
+            cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Text, docx.Kind);
         Assert.Contains("Factura 2026-001", docx.ExtractedText, StringComparison.Ordinal);
         Assert.Contains("450 EUR", docx.ExtractedText, StringComparison.Ordinal);
@@ -179,7 +192,8 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         ReadAttachmentResultDto xxe = AttachmentContentExtractor.Extract(
             "evil.docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            xxeDocxBytes);
+            xxeDocxBytes,
+            cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Unsupported, xxe.Kind);
         Assert.Null(xxe.ExtractedText);
 
@@ -206,19 +220,20 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         ReadAttachmentResultDto xlsx = AttachmentContentExtractor.Extract(
             "presupuesto.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            xlsxBytes);
+            xlsxBytes,
+            cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Text, xlsx.Kind);
         Assert.Contains("Soporte Anual | 1200", xlsx.ExtractedText, StringComparison.Ordinal);
 
         // 5. PNG válido detectado por magic bytes; SVG nunca se devuelve como imagen ejecutable
         byte[] pngHeader = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00];
-        ReadAttachmentResultDto png = AttachmentContentExtractor.Extract("captura.png", "image/png", pngHeader);
+        ReadAttachmentResultDto png = AttachmentContentExtractor.Extract("captura.png", "image/png", pngHeader, cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Image, png.Kind);
         Assert.Equal("image/png", png.ImageMimeType);
         Assert.Equal(pngHeader, png.ImageBytes);
 
         byte[] svgBytes = Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
-        ReadAttachmentResultDto svg = AttachmentContentExtractor.Extract("vector.svg", "image/svg+xml", svgBytes);
+        ReadAttachmentResultDto svg = AttachmentContentExtractor.Extract("vector.svg", "image/svg+xml", svgBytes, cancellationToken: ct);
         Assert.Equal(AttachmentContentKind.Unsupported, svg.Kind);
         Assert.Null(svg.ImageBytes);
     }
@@ -264,16 +279,18 @@ public sealed class HardeningAndWebMcpTests : IDisposable
         Assert.False(tokenStore.VerifyToken("wwmb_wrongtoken"));
         Assert.False(tokenStore.VerifyToken(null));
 
-        // LogScrubber redacta tokens wwmb_, wwmb_u_, wwmb_at_ y wwmb_rt_ incluso sin prefijo Bearer
-        string scrubbed = LogScrubber.Scrub($"Fallo conectando con {token1}");
+        // LogScrubber redacta tokens wwmb_, wwmb_u_, wwmb_at_ y wwmb_rt_ incluso con guion final o prefijo _
+        string scrubbed = LogScrubber.Scrub($"Fallo conectando con {token1} y tok_wwmb_u_abcdefghijklmnop- fin");
         Assert.DoesNotContain(token1, scrubbed, StringComparison.Ordinal);
+        Assert.DoesNotContain("abcdefghijklmnop", scrubbed, StringComparison.Ordinal);
         Assert.Contains(LogScrubber.RedactedPlaceholder, scrubbed, StringComparison.Ordinal);
 
-        // Validación de Origin (anti-DNS-rebinding)
+        // Validación de Origin (anti-DNS-rebinding, incluyendo loopback IPv6 [::1])
         Assert.True(StreamableHttpSecurityGate.IsOriginAllowed(null));
         Assert.True(StreamableHttpSecurityGate.IsOriginAllowed("https://chatgpt.com"));
         Assert.True(StreamableHttpSecurityGate.IsOriginAllowed("https://claude.ai"));
         Assert.True(StreamableHttpSecurityGate.IsOriginAllowed("http://127.0.0.1:38421"));
+        Assert.True(StreamableHttpSecurityGate.IsOriginAllowed("http://[::1]:38421"));
         Assert.False(StreamableHttpSecurityGate.IsOriginAllowed("https://evil.example.com"));
         Assert.False(StreamableHttpSecurityGate.IsOriginAllowed("null"));
 

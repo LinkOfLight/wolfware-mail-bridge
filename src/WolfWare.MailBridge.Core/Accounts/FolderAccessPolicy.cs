@@ -7,6 +7,7 @@ namespace WolfWare.MailBridge.Core.Accounts;
 public static class FolderAccessPolicy
 {
     private static readonly char[] FolderSeparators = [',', ';', '\r', '\n'];
+    private static readonly char[] PathDelimiters = ['/', '.', '\\'];
 
     public static PermissionDecision Evaluate(
         MailAccount account,
@@ -78,6 +79,7 @@ public static class FolderAccessPolicy
 
         string normalizedFull = fullName.Trim();
         string normalizedName = name.Trim();
+        string[] fullSegments = SplitPathSegments(normalizedFull);
 
         foreach (string rawEntry in hiddenFolders)
         {
@@ -93,9 +95,60 @@ public static class FolderAccessPolicy
                 return true;
             }
 
-            if (normalizedFull.StartsWith(entry + "/", StringComparison.OrdinalIgnoreCase)
-                || normalizedFull.StartsWith(entry + ".", StringComparison.OrdinalIgnoreCase)
-                || normalizedFull.StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase))
+            string[] ruleSegments = SplitPathSegments(entry);
+            if (ruleSegments.Length == 0)
+            {
+                continue;
+            }
+
+            if (ruleSegments.Length == 1)
+            {
+                // Regla de 1 segmento (ej. "Bancos"): bloquea Bancos, INBOX.Bancos, INBOX.Bancos.Extractos y Trabajo/Bancos/2026
+                if (fullSegments.Any(seg => string.Equals(seg, ruleSegments[0], StringComparison.OrdinalIgnoreCase)))
+                {
+                    return true;
+                }
+            }
+            else if (MatchesSegmentSubsequence(fullSegments, ruleSegments))
+            {
+                // Regla multi-segmento (ej. "Nóminas/2026"): coincide con INBOX.Nóminas.2026 o Nóminas/2026/Enero sin importar delimitador
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string[] SplitPathSegments(string value) =>
+        value.Split(PathDelimiters, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static bool MatchesSegmentSubsequence(string[] fullSegments, string[] ruleSegments)
+    {
+        if (fullSegments.Length < ruleSegments.Length)
+        {
+            return false;
+        }
+
+        // Comprobar desde índice 0 o ignorando prefijo namespace estándar INBOX.*
+        int maxStart = fullSegments.Length - ruleSegments.Length;
+        for (int start = 0; start <= maxStart; start++)
+        {
+            if (start > 0 && !(start == 1 && string.Equals(fullSegments[0], "INBOX", StringComparison.OrdinalIgnoreCase)))
+            {
+                break;
+            }
+
+            bool allMatch = true;
+            for (int j = 0; j < ruleSegments.Length; j++)
+            {
+                if (!string.Equals(fullSegments[start + j], ruleSegments[j], StringComparison.OrdinalIgnoreCase))
+                {
+                    allMatch = false;
+                    break;
+                }
+            }
+
+            if (allMatch)
             {
                 return true;
             }

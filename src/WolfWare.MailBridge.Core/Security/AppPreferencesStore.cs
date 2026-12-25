@@ -61,25 +61,33 @@ public sealed class AppPreferencesStore
     {
         try
         {
-            return NamedMutexGuard.Execute(
-                _paths.PreferencesMutexName,
-                AppLocalization.Get("Store_PrefsMutexTimeout"),
-                () =>
-                {
-                    if (!File.Exists(PreferencesPath))
-                    {
-                        return new AppPreferences();
-                    }
-
-                    string json = AtomicFileStorage.ReadAllTextShared(PreferencesPath);
-                    return JsonSerializer.Deserialize<AppPreferences>(json, JsonOptions) ?? new AppPreferences();
-                });
+            return LoadStrict();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or TimeoutException)
         {
             return new AppPreferences();
         }
     }
+
+    /// <summary>
+    /// Carga fail-closed para guardias de seguridad MCP (Kill-Switch y restricciones de adjuntos):
+    /// nunca degrada silenciosamente a defaults permisivos si el archivo existe pero no puede leerse.
+    /// </summary>
+    public AppPreferences LoadStrict() =>
+        NamedMutexGuard.Execute(
+            _paths.PreferencesMutexName,
+            AppLocalization.Get("Store_PrefsMutexTimeout"),
+            () =>
+            {
+                if (!File.Exists(PreferencesPath))
+                {
+                    return new AppPreferences();
+                }
+
+                string json = AtomicFileStorage.ReadAllTextShared(PreferencesPath);
+                return JsonSerializer.Deserialize<AppPreferences>(json, JsonOptions)
+                    ?? throw new InvalidOperationException(AppLocalization.Get("Store_PrefsMutexTimeout"));
+            });
 
     public void Save(AppPreferences preferences)
     {

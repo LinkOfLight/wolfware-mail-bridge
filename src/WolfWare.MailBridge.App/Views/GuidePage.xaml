@@ -113,6 +113,15 @@
           </controls:SettingsCard.HeaderIcon>
           <Button Content="{x:Bind Text.GuideStep4Btn, Mode=OneWay}" Tag="permissions" Click="OnNavigateClick" />
         </controls:SettingsCard>
+
+        <controls:SettingsCard
+          Header="{x:Bind Text.GuideStep5Header, Mode=OneWay}"
+          Description="{x:Bind Text.GuideStep5Desc, Mode=OneWay}">
+          <controls:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE774;" />
+          </controls:SettingsCard.HeaderIcon>
+          <Button Content="{x:Bind Text.GuideStep5Btn, Mode=OneWay}" Tag="ai-clients" Click="OnNavigateClick" />
+        </controls:SettingsCard>
       </StackPanel>
 
       <!-- Comparativa visual de modos -->
@@ -183,6 +192,33 @@
           </controls:SettingsExpander.HeaderIcon>
           <controls:SettingsExpander.Items>
             <controls:SettingsCard Description="{x:Bind Text.GuideFaq3Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander IsExpanded="False" Header="{x:Bind Text.GuideFaq4Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE77B;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq4Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander IsExpanded="False" Header="{x:Bind Text.GuideFaq5Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE711;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq5Desc, Mode=OneWay}" />
+          </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander IsExpanded="False" Header="{x:Bind Text.GuideFaq6Header, Mode=OneWay}">
+          <controls:SettingsExpander.HeaderIcon>
+            <FontIcon Glyph="&#xE723;" />
+          </controls:SettingsExpander.HeaderIcon>
+          <controls:SettingsExpander.Items>
+            <controls:SettingsCard Description="{x:Bind Text.GuideFaq6Desc, Mode=OneWay}" />
           </controls:SettingsExpander.Items>
         </controls:SettingsExpander>
       </StackPanel>

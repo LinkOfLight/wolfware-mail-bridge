@@ -257,6 +257,15 @@ public sealed class UiText : ObservableObject, IDisposable
     public string GuideFaq2Desc => G("Guide_Faq2Desc");
     public string GuideFaq3Header => G("Guide_Faq3Header");
     public string GuideFaq3Desc => G("Guide_Faq3Desc");
+    public string GuideStep5Header => G("Guide_Step5Header");
+    public string GuideStep5Desc => G("Guide_Step5Desc");
+    public string GuideStep5Btn => G("Guide_Step5Btn");
+    public string GuideFaq4Header => G("Guide_Faq4Header");
+    public string GuideFaq4Desc => G("Guide_Faq4Desc");
+    public string GuideFaq5Header => G("Guide_Faq5Header");
+    public string GuideFaq5Desc => G("Guide_Faq5Desc");
+    public string GuideFaq6Header => G("Guide_Faq6Header");
+    public string GuideFaq6Desc => G("Guide_Faq6Desc");
 
     // Acerca de
     public string AboutSubtitle => G("About_Subtitle");

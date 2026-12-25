@@ -254,7 +254,7 @@ public static class AttachmentPathGuard
         return fullPath;
     }
 
-    internal static void AssertPathNotSymlinkOrJunction(string targetPath, string errorMessage)
+    public static void AssertPathNotSymlinkOrJunction(string targetPath, string errorMessage)
     {
         string fullPath = Path.GetFullPath(targetPath);
         if (File.Exists(fullPath) && IsReparseOrSymlink(new FileInfo(fullPath)))

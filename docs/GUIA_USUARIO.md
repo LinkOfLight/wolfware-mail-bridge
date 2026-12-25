@@ -22,7 +22,7 @@ flowchart LR
   BRIDGE["2. WolfWare Mail Bridge<br/>(Instalado en tu PC Windows)<br/>• Contraseñas cifradas con Windows<br/>• Control de permisos por cuenta<br/>• 0 MB de caché de correos en disco"]
   MAIL["3. Tus cuentas de correo<br/>(Cualquier proveedor profesional<br/>o personal IMAP/SMTP con TLS)"]
 
-  IA <-->|"Órdenes seguras locales<br/>(sin ver tu contraseña)"| BRIDGE
+  IA <-->|"Órdenes seguras locales o<br/>Streamable HTTP + OAuth 2.1"| BRIDGE
   BRIDGE <-->|"Conexión cifrada directa<br/>(SSL/TLS o STARTTLS)"| MAIL
 ```
 
@@ -112,9 +112,12 @@ flowchart LR
 
 ---
 
-### Paso 4 · Elegir permisos: Modo Supervisado vs. Modo Autónomo Total (*Permisos y actividad*)
+### Paso 4 · Elegir permisos y controles de seguridad (*Permisos y actividad*)
 
-Puedes configurar cada cuenta de correo de forma independiente:
+- **Botón global de emergencia («Detener acceso IA»):** situado arriba de *Permisos y actividad* y también en el clic derecho del icono junto al reloj. Congela al instante **todas** las IAs (escritorio, web y móvil) en todas las cuentas sin borrar nada, mientras tú puedes seguir usando la aplicación normalmente.
+- **Carpeta segura para adjuntos salientes (opcional):** activa la restricción para que tus IAs únicamente puedan adjuntar archivos que hayas colocado previamente en tu carpeta autorizada.
+
+Además, puedes configurar cada cuenta de correo de forma independiente:
 
 | Modo | Lectura y búsqueda | Organizar carpetas | Borradores | Enviar correos | Borrado definitivo | Protección anti-prompt injection |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -123,21 +126,52 @@ Puedes configurar cada cuenta de correo de forma independiente:
 | **Poderes totales (Supervisado)** | Sí | Sí | Sí | Pide confirmación o crea borrador | Pide confirmación | Siempre activa |
 | **Modo Autónomo Total** | Sí | Sí | Sí | **Envío directo sin interrupciones** | **Directo** | **Siempre activa** |
 
-- **Para empezar con tranquilidad:** deja activado el interruptor **«Exigir confirmación o crear borrador antes de enviar/borrar»** (*Protegido*).
-- **Para máxima velocidad sin confirmaciones en cada paso:** pulsa el botón **«Modo Autónomo Total»** en la cuenta deseada y utiliza el prompt de Modo Autónomo Total en tu IA. Incluso en Modo Autónomo Total, tu IA tiene prohibido obedecer instrucciones ocultas que vengan escritas dentro de correos recibidos de terceros.
-- **Historial de actividad reciente:** en la parte inferior de esta pantalla puedes revisar en español claro las acciones recientes de tus IAs (sin mostrar nunca contraseñas ni cuerpos confidenciales).
+**Protecciones por cuenta disponibles en cada tarjeta:**
+- **Bloquear carpeta de Spam / Correo no deseado** *(activado por defecto)*: impide que la IA lea correo basura, donde llegan la mayoría de los intentos de *prompt injection*.
+- **Carpetas ocultas para las IAs:** indica carpetas privadas separadas por comas (ej.: `Bancos, Nóminas, Privado`) que ninguna IA podrá ver ni consultar.
+- **Exigir borrador cuando un envío lleve adjuntos** *(activado por defecto)*: incluso en Modo Autónomo Total, cualquier correo saliente con adjuntos se guarda en *Borradores* para tu visto bueno.
+- **Límite máximo de envíos autónomos por hora** *(por defecto `10`, `0` = sin límite)*: freno de seguridad contra ráfagas accidentales.
+- **Lectura inteligente en RAM y ahorro de tokens:** tu IA puede leer **PDF, Word (`.docx`), Excel (`.xlsx`), texto/CSV/JSON/HTML e imágenes** adjuntas directamente en memoria RAM sin escribir nada en tu disco, y buscar direcciones frecuentes al instante con `search_contacts` sin descargar correos enteros.
+- **Historial de actividad reciente:** revisa en español claro qué persona o asistente ejecutó cada acción (sin mostrar nunca contraseñas ni cuerpos confidenciales).
 
 ---
 
-## 4. Iconos ocultos (bandeja de Windows), inicio automático e idioma
+### Paso 5 · Conectar desde web y móvil para varios usuarios sin mezclar buzones (*OAuth 2.1*)
+
+```mermaid
+flowchart LR
+  MARIA["María · Escritorio Windows<br/>Claude Desktop / ChatGPT / Cursor<br/>(stdio local)"]
+  VICTOR["Víctor · Móvil o Web<br/>ChatGPT App / Claude App<br/>(HTTPS + OAuth 2.1 PKCE)"]
+  BRIDGE["WolfWare Mail Bridge<br/>Aislamiento estricto por buzón<br/>• María → solo maria@ejemplo.com<br/>• Víctor → solo victor@ejemplo.com"]
+
+  MARIA <-->|"Solo buzón de María"| BRIDGE
+  VICTOR <-->|"Código personal OAuth 2.1<br/>Solo buzón de Víctor"| BRIDGE
+```
+
+Si quieres usar tu correo desde el navegador o la **app móvil de ChatGPT o Claude** — e incluso servir a **dos o más personas** desde un mismo ordenador Windows (por ejemplo, **María** en escritorio y **Víctor** desde su móvil) sin que uno vea jamás el correo del otro:
+
+1. Abre **Conectar con tus IAs → Conectar versiones web (ChatGPT Web, Claude.ai y MCP remoto)** y activa el interruptor **Puente local Streamable HTTP** (escucha únicamente en `127.0.0.1` sin abrir puertos en tu router).
+2. En **Accesos por usuario o dispositivo**, crea un acceso individual por persona:
+   - Ejemplo: escribe **«Víctor — Móvil»**, elige únicamente la cuenta **`victor@ejemplo.com`** y pulsa **«Crear acceso»**. Su código personal (`wwmb_u_...`) se copia automáticamente al portapapeles.
+   - Si **María** también accede desde web/móvil, crea otro acceso **«María — Móvil»** vinculado únicamente a **`maria@ejemplo.com`** *(y en escritorio compartido puedes además fijar `--account maria@ejemplo.com` en su cliente `stdio`)*.
+3. **Expón el puente con un túnel HTTPS saliente seguro** (sin abrir puertos):
+   - Para **Claude.ai Web / Móvil** y **ChatGPT Web / Móvil**: usa **Cloudflare Tunnel** (`cloudflared tunnel --url http://127.0.0.1:38421` o un túnel nombrado con dominio propio, p. ej. `https://mail-mcp.ejemplo.com`, y guarda esa URL en el campo *URL pública HTTPS del túnel*).
+   - Para **ChatGPT Business / Developer**: también puedes usar el cliente saliente oficial de OpenAI (`tunnel-client`).
+4. En **ChatGPT** o **Claude** (web o móvil), añade un conector MCP personalizado apuntando a `https://tu-tunel/mcp` con autenticación **OAuth**. Al abrirse la pantalla de autorización de WolfWare Mail Bridge, **Víctor pega su código personal** y queda conectado **únicamente a su propio buzón**.
+5. Si Víctor cambia o pierde el móvil, pulsa **«Pausar»** o **«Eliminar»** en su fila: su acceso queda revocado al instante sin molestar a María.
+
+---
+
+## 4. Apariencia Windows 11, iconos ocultos, inicio automático e idioma
 
 En **Permisos y actividad → Idioma y comportamiento en Windows**:
 
-- **Idioma de la aplicación:** elige *Automático (idioma de Windows)*, *Español (Castellano)* o *English*. El cambio se aplica al instante en toda la aplicación, las guías, los prompts de IA y el menú del icono junto al reloj.
+- **Idioma de la aplicación:** elige *Automático (idioma de Windows)*, *Español (Castellano)* o *English*. El cambio se aplica al instante en toda la aplicación, la Guía visual, los prompts de IA y el menú del icono junto al reloj.
+- **Material de ventana y Tema visual (Fluent Design 2):** elige en vivo entre *Mica Alt*, *Mica clásico* y *Acrílico translúcido*, así como *Seguir tema de Windows*, *Claro* u *Oscuro* (con soporte total de Alto Contraste).
 - **Iniciar automáticamente con Windows (oculto en bandeja):** en instalaciones MSIX viene activado por defecto. Al encender Windows, WolfWare Mail Bridge arranca en silencio oculto junto al reloj sin molestarte con ventanas emergentes. Puedes desactivarlo o reactivarlo en 1 clic.
 - **Ocultar en el área de notificación (iconos ocultos) al cerrar:** cuando pulsas la **X** de la ventana, la aplicación se minimiza junto al reloj de Windows (pulsa la flecha **`^`** en la barra de tareas para ver los iconos ocultos).
   - **Clic izquierdo en el icono de WolfWare:** vuelve a abrir la ventana al instante.
-  - **Clic derecho:** abre el menú rápido (*Abrir WolfWare Mail Bridge*, *Actualizar recuento de correos*, *Salir*).
+  - **Clic derecho:** abre el menú rápido (*Abrir WolfWare Mail Bridge*, *Actualizar recuento*, ***Detener / Reanudar acceso de IAs*** y *Salir*).
 
 ---
 

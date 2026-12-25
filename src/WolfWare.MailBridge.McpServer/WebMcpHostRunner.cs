@@ -140,8 +140,19 @@ internal static class WebMcpHostRunner
 
         OAuth21Endpoints.Map(app, oauthStore, profileStore, masterTokenStore, prefsStore);
 
-        app.MapGet("/health", (AppPreferencesStore store) =>
+        app.MapGet("/health", (HttpContext ctx, AppPreferencesStore store) =>
         {
+            string host = ctx.Request.Host.Host;
+            bool isLoopbackHost = string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "[::1]", StringComparison.OrdinalIgnoreCase);
+
+            if (!isLoopbackHost || ctx.Request.Headers.ContainsKey("X-Forwarded-Host"))
+            {
+                return Results.NotFound();
+            }
+
             AppPreferences prefs = store.Load();
             return Results.Json(new
             {

@@ -358,9 +358,9 @@ internal sealed class OAuth21SessionStore
         }
 
         return string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(uri.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(uri.Host, "::1", StringComparison.OrdinalIgnoreCase));
+            && (string.Equals(uri.DnsSafeHost, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.DnsSafeHost, "localhost", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.DnsSafeHost, "::1", StringComparison.OrdinalIgnoreCase));
     }
 
     private OAuthIssuedTokens IssueTokens(string clientId, string? profileId, bool isMasterToken) =>

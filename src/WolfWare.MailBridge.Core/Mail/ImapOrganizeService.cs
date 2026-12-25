@@ -248,6 +248,8 @@ public sealed class ImapOrganizeService : IMailOrganizeService
             throw new InvalidOperationException(AppLocalization.Get("Mail_NoTrashFolderErr"));
         }
 
+        _session.EnsureFolderAccessible(account, trash);
+
         if (string.Equals(source.FullName, trash.FullName, StringComparison.OrdinalIgnoreCase))
         {
             await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);

@@ -18,6 +18,12 @@ public sealed class WebMcpTokenStore
         _protector = protector ?? throw new ArgumentNullException(nameof(protector));
     }
 
+    public string? TryGetExistingToken() =>
+        NamedMutexGuard.Execute(
+            _paths.WebMcpTokenMutexName,
+            AppLocalization.Get("Store_PrefsMutexTimeout"),
+            TryReadTokenUnlocked);
+
     public string GetOrCreateToken() =>
         NamedMutexGuard.Execute(
             _paths.WebMcpTokenMutexName,

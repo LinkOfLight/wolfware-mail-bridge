@@ -43,7 +43,7 @@ public sealed class ImapSessionHelper
             return;
         }
 
-        if (_preferencesStore.Load().IsAiAccessPaused)
+        if (_preferencesStore.LoadStrict().IsAiAccessPaused)
         {
             throw new MailPermissionException(
                 new PermissionDecision(PermissionOutcome.Denied, AppLocalization.Get("Perm_AiAccessGloballyPaused")));
@@ -79,7 +79,7 @@ public sealed class ImapSessionHelper
             return null;
         }
 
-        AppPreferences prefs = _preferencesStore.Load();
+        AppPreferences prefs = _preferencesStore.LoadStrict();
         if (!prefs.RestrictOutgoingAttachmentsToFolder)
         {
             return null;

@@ -643,4 +643,13 @@
   <data name="AiPage_WebUserStatusActive" xml:space="preserve"><value>Active</value></data>
   <data name="AiPage_WebUserStatusPaused" xml:space="preserve"><value>Paused</value></data>
   <data name="AiPage_WebUserScopeAll" xml:space="preserve"><value>All accounts</value></data>
+  <data name="Guide_Step5Header" xml:space="preserve"><value>Step 5 · Use from mobile or web with multi-user isolation (optional)</value></data>
+  <data name="Guide_Step5Desc" xml:space="preserve"><value>Enable the local Streamable HTTP bridge with native OAuth 2.1, create a personal access code per person bound ONLY to their mailbox, and connect ChatGPT or Claude on web &amp; mobile via an outbound HTTPS tunnel.</value></data>
+  <data name="Guide_Step5Btn" xml:space="preserve"><value>Configure Web &amp; Mobile</value></data>
+  <data name="Guide_Faq4Header" xml:space="preserve"><value>Can two people (e.g. desktop + mobile) share one PC without seeing each other's emails?</value></data>
+  <data name="Guide_Faq4Desc" xml:space="preserve"><value>Yes. In "Connect Your AIs" → "Per-user / device access codes", create an individual access code bound strictly to each person's mailbox. When they sign in via OAuth 2.1 on ChatGPT or Claude web/mobile, they can only see and manage their own email account, and you can pause or revoke any code in 1 click.</value></data>
+  <data name="Guide_Faq5Header" xml:space="preserve"><value>How do I stop all AIs instantly or protect Spam and sensitive folders?</value></data>
+  <data name="Guide_Faq5Desc" xml:space="preserve"><value>Use the emergency "Stop AI access" button in Permissions &amp; Activity or right-click the WolfWare icon in the Windows tray to freeze all AI access immediately (you can still use the app yourself). Spam/Junk is blocked by default, and you can hide custom folders, limit hourly autonomous sends, require draft review for attachments, and restrict outgoing attachments to one safe folder.</value></data>
+  <data name="Guide_Faq6Header" xml:space="preserve"><value>Can my AI read PDF, Word, Excel, or image attachments without filling my disk?</value></data>
+  <data name="Guide_Faq6Desc" xml:space="preserve"><value>Yes. The built-in read_attachment tool extracts text from PDF, .docx, .xlsx, CSV/JSON/HTML/text and previews PNG/JPEG/WebP/GIF images 100% in RAM with zero disk writes. Combined with search_contacts and smart character budgets, it works even from web and mobile AI apps while saving tokens.</value></data>
 </root>
