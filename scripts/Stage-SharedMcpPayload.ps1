@@ -6,7 +6,9 @@
     [string]$AppBaseDir,
 
     [Parameter(Mandatory = $true)]
-    [string]$OutputDeltaDir
+    [string]$OutputDeltaDir,
+
+    [switch]$AllowNewerDllOverride
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,13 +42,18 @@ Get-ChildItem -LiteralPath $resolvedMcp -File -Recurse | ForEach-Object {
     if ($existingMap.ContainsKey($rel)) {
         $shouldCopyNewerDll = $false
         if ($_.Extension -ieq '.dll') {
-            $mcpVer = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.FullName).FileVersion
-            $appVer = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($existingMap[$rel]).FileVersion
-            $vMcp = $null
-            $vApp = $null
-            if ([version]::TryParse($mcpVer, [ref]$vMcp) -and [version]::TryParse($appVer, [ref]$vApp) -and $vMcp -gt $vApp) {
-                $shouldCopyNewerDll = $true
-                $upgradedCount++
+            $mcpInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.FullName)
+            $appInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($existingMap[$rel])
+            $vMcp = [version]::new([Math]::Max(0, $mcpInfo.FileMajorPart), [Math]::Max(0, $mcpInfo.FileMinorPart), [Math]::Max(0, $mcpInfo.FileBuildPart))
+            $vApp = [version]::new([Math]::Max(0, $appInfo.FileMajorPart), [Math]::Max(0, $appInfo.FileMinorPart), [Math]::Max(0, $appInfo.FileBuildPart))
+            if ($vMcp -gt $vApp) {
+                if ($AllowNewerDllOverride) {
+                    $shouldCopyNewerDll = $true
+                    $upgradedCount++
+                } else {
+                    Write-Host "::error::Conflicto de versión en runtime compartido para '$rel': McpServer=$vMcp > App=$vApp. Alinea la versión en Directory.Packages.props."
+                    exit 1
+                }
             }
         }
 

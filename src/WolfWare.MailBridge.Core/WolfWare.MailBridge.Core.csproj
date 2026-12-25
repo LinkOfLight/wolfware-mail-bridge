@@ -6,7 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="WolfWare.MailBridge.McpServer" />
     <InternalsVisibleTo Include="WolfWare.MailBridge.Tests" />
   </ItemGroup>
 

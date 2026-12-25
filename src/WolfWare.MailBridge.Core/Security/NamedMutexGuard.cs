@@ -2,7 +2,7 @@ using WolfWare.MailBridge.Core.Localization;
 
 namespace WolfWare.MailBridge.Core.Security;
 
-internal static class NamedMutexGuard
+public static class NamedMutexGuard
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 

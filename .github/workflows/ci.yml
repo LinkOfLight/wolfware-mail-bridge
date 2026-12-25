@@ -309,7 +309,7 @@ jobs:
           }
           if ($exit -ne 0) { exit $exit }
 
-          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta
+          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta -AllowNewerDllOverride
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item -Path "$mcpPortableDelta\*" -Destination $portableStage -Recurse -Force
 

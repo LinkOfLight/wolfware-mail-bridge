@@ -381,7 +381,7 @@ jobs:
             -o $portableStage
 
           # Inyectar solo los archivos únicos de McpServer compartiendo el runtime .NET 11 de la App
-          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta
+          & .\scripts\Stage-SharedMcpPayload.ps1 -McpFullDir $mcpFull -AppBaseDir $portableStage -OutputDeltaDir $mcpPortableDelta -AllowNewerDllOverride
           Copy-Item -Path "$mcpPortableDelta\*" -Destination $portableStage -Recurse -Force
 
           # Purgar carpetas de idiomas nativos no usados (conservar únicamente en/en-US y es/es-ES)
