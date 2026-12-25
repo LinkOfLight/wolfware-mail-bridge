@@ -552,8 +552,10 @@ jobs:
           merge-multiple: true
           path: dist/all-release-files
 
-      - name: Build Combined SHA256SUMS.txt (Pure LF)
+      - name: Build Combined SHA256SUMS.txt & Release Notes Body
         shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
           $lines = Get-ChildItem -Path dist/all-release-files -Filter *.sha256 | Sort-Object Name | ForEach-Object {
@@ -562,23 +564,39 @@ jobs:
           $combined = ($lines -join "`n") + "`n"
           [System.IO.File]::WriteAllText((Join-Path $PWD "dist/all-release-files/SHA256SUMS.txt"), $combined, [System.Text.Encoding]::ASCII)
 
+          $hasMsix = @(Get-ChildItem -Path dist/all-release-files -Filter *.msix -ErrorAction SilentlyContinue).Count -gt 0
+          $msixEs = if ($hasMsix) {
+            "- **Paquete MSIX firmado (recomendado — desinstalación 100 % limpia sin dejar rastro):** firmado con Microsoft Artifact Signing (``*-win-x64.msix`` para PC estándar / ``*-win-arm64.msix`` para Surface o Copilot+ ARM64). Incluye la app WinUI 3, el servidor MCP (``WolfWare.MailBridge.McpServer.exe``), autoarranque silencioso y soporte bilingüe automático (ES / EN)."
+          } else {
+            "- **Paquete MSIX / Microsoft Store:** disponible próximamente tras la certificación oficial en Microsoft Store."
+          }
+          $msixEn = if ($hasMsix) {
+            "- **Signed MSIX Package (recommended — 100% clean uninstall with zero leftover files):** signed with Microsoft Artifact Signing (``*-win-x64.msix`` / ``*-win-arm64.msix``). Bundles the native WinUI 3 app, MCP server (``WolfWare.MailBridge.McpServer.exe``), silent Windows tray startup, and automatic Spanish/English detection."
+          } else {
+            "- **MSIX / Microsoft Store Package:** coming soon following official Microsoft Store certification."
+          }
+
+          $bodyLines = @(
+            "## WolfWare Mail Bridge $($env:TAG_NAME)"
+            ""
+            "### Español (Instalación en Windows 11)"
+            "- **ZIP Portable (listo para usar sin instalar .NET):** descarga ``*-win-x64-portable.zip`` para PC estándar (Intel / AMD) o ``*-win-arm64-portable.zip`` para equipos ARM64 (Surface / Copilot+). Incluye la app nativa WinUI 3, el servidor MCP dual (``stdio`` + Streamable HTTP / OAuth 2.1 multiusuario), lectura de adjuntos en RAM y soporte bilingüe automático (ES / EN)."
+            $msixEs
+            "- Consulta la guía visual completa en [``docs/GUIA_USUARIO.md``](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/GUIA_USUARIO.md)."
+            ""
+            "### English (Windows 11 Installation)"
+            "- **Portable ZIP (ready to run with zero prerequisites):** download ``*-win-x64-portable.zip`` for standard Intel / AMD PCs or ``*-win-arm64-portable.zip`` for ARM64 PCs (Surface / Copilot+). Bundles the native WinUI 3 app, dual-transport MCP server (``stdio`` + Streamable HTTP / multi-user OAuth 2.1), in-RAM attachment reader, and automatic Spanish/English detection."
+            $msixEn
+            "- Read the full visual user guide in [``docs/USER_GUIDE.md``](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/USER_GUIDE.md)."
+            ""
+            "Todos los binarios incluyen sumas ``.sha256`` (LF estándar) y *provenance attestations* verificables (``actions/attest@v4``)."
+          )
+          [System.IO.File]::WriteAllText((Join-Path $PWD "dist/release-body.md"), ($bodyLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: dist/all-release-files/*
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
-          body: |
-            ## WolfWare Mail Bridge ${{ github.ref_name }}
-
-            ### Español (Instalación recomendada en Windows 11)
-            - **Paquete MSIX firmado (recomendado — desinstalación 100 % limpia sin dejar rastro):** firmado con Microsoft Artifact Signing (`*-win-x64.msix` para PC estándar / `*-win-arm64.msix` para Surface o Copilot+ ARM64). Incluye la app WinUI 3, el servidor MCP (`WolfWare.MailBridge.McpServer.exe`), autoarranque silencioso y soporte bilingüe automático (ES / EN).
-            - **ZIP Portable:** descarga `*-win-x64-portable.zip` o `*-win-arm64-portable.zip` para ejecutar sin instalar MSIX ni .NET.
-            - Consulta la guía visual completa en [`docs/GUIA_USUARIO.md`](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/GUIA_USUARIO.md).
-
-            ### English (Recommended Windows 11 Installation)
-            - **Signed MSIX Package (recommended — 100% clean uninstall with zero leftover files):** signed with Microsoft Artifact Signing (`*-win-x64.msix` / `*-win-arm64.msix`). Bundles the native WinUI 3 app, MCP server (`WolfWare.MailBridge.McpServer.exe`), silent Windows tray startup, and automatic Spanish/English detection.
-            - **Portable ZIP:** download `*-win-x64-portable.zip` (standard PC) or `*-win-arm64-portable.zip` (ARM64 PC) to run with zero prerequisites.
-            - Read the full visual user guide in [`docs/USER_GUIDE.md`](https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/USER_GUIDE.md).
-
-            Todos los binarios incluyen sumas `.sha256` (LF estándar) y attestations verificables (`actions/attest@v4`).
+          body_path: dist/release-body.md
