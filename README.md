@@ -81,4 +81,4 @@ flowchart LR
 
 Desarrollado por **WolfWare Technology** (*AM Web Software y Marketing S.L.*, CIF `B16709016`, fundada en 2016) — Socio tecnológico integral para empresas: informática y soporte técnico presencial y remoto (montaje de servidores, workstations y equipos gaming), redes, ciberseguridad, nube privada, desarrollo web, software a medida e integración ERP.
 
-[Web oficial](https://www.wolfware.pro) · [LinkedIn](https://www.linkedin.com/company/wolfware-pro/) · [Instagram (`@wolfwarees`)](https://www.instagram.com/wolfwarees/)
+[Web oficial](https://www.wolfware.pro) · [LinkedIn](https://www.linkedin.com/company/wolfware-technology/) · [X (`@WolfWareES`)](https://x.com/WolfWareES) · [Instagram (`@wolfwarees`)](https://www.instagram.com/wolfwarees/)
