@@ -38,7 +38,7 @@ concurrency:
 jobs:
   publish:
     name: Validate & Publish to Official MCP Registry
-    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease)
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
