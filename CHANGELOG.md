@@ -6,6 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-02
+
 ### Añadido
 - **Aplicación de escritorio nativa Windows 11 (WinUI 3 / Fluent Design 2):**
   - Material translúcido **`MicaBackdrop Kind="BaseAlt"`** por defecto con selectores en vivo de **Material de ventana** (*Mica Alt*, *Mica clásico* y *Acrílico translúcido*) y **Tema visual** (*Sistema*, *Claro*, *Oscuro*) con soporte completo de **Alto Contraste** y accesibilidad (`AutomationProperties`).
@@ -40,3 +42,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Regenerado `AppIcon.ico` con frames DIB BMP de 32 bits nativos Win32 (16..128 px) + 256 px PNG y secuencia oficial `NIM_ADD` → `NIM_SETVERSION(4)` → `NIM_MODIFY(NIF_SHOWTIP)` para garantizar la visibilidad del icono en el área de notificación de Windows 11.
 - Compatibilidad con **OneDrive Files On-Demand** al distinguir marcadores cloud frente a symlinks/junctions reales y respaldo automático en la extracción de adjuntos y detección de carpetas especiales.
 - Verificación en CI de cabeceras PE (`AMD64`/`ARM64`), ausencia de `.pdb` en producción, copia explícita de activos y prueba real *stdio* JSON-RPC del servidor MCP.
+- Actualizadas las dependencias base a `MailKit 5.2.0` y `azure/login@v3` (Node 24) en el flujo de release.
+
+[Unreleased]: https://github.com/LinkOfLight/wolfware-mail-bridge/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/LinkOfLight/wolfware-mail-bridge/releases/tag/v1.0.0

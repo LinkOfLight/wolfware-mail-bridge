@@ -108,7 +108,7 @@ For any custom MCP client (`stdio` transport, `0` non-JSON-RPC bytes on `stdout`
 
 | Proyecto | Target | Responsabilidad |
 | :--- | :--- | :--- |
-| `WolfWare.MailBridge.Core` | `net11.0` | Dominio, cuentas, almacén DPAPI, localización `.resx` (ES/EN), Autodiscover, MailKit `5.1.1`, gestor de 7 clientes IA, `LogScrubber` y actividad |
+| `WolfWare.MailBridge.Core` | `net11.0` | Dominio, cuentas, almacén DPAPI, localización `.resx` (ES/EN), Autodiscover, MailKit `5.2.0`, gestor de 7 clientes IA, `LogScrubber` y actividad |
 | `WolfWare.MailBridge.McpServer` | `net11.0` | Servidor MCP dual (`stdio` + `--http` Streamable HTTP sobre `127.0.0.1`, `ModelContextProtocol 2.5.0`, **24 herramientas**, 0 bytes en `stdout` fuera de JSON-RPC) |
 | `WolfWare.MailBridge.App` | `net11.0-windows10.0.26100.0` | Interfaz 100 % nativa WinUI 3 (`WindowsAppSDK 2.7.2`, `CommunityToolkit.WinUI 8.3`, MVVM), Fluent 2, bandeja del sistema con *Kill-Switch*, `StartupTask`, Guía visual y empaquetado MSIX |
 | `WolfWare.MailBridge.Tests` | `net11.0` | Suite determinista `xunit.v3` (134 tests sin red externa): seguridad, DPAPI, localización ES/EN, Autodiscover v2, 7 clientes IA, 24 herramientas MCP, Streamable HTTP, adjuntos en RAM, activos Win32 y arquitectura |
