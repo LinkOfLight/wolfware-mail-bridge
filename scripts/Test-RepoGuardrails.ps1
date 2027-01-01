@@ -65,6 +65,48 @@ foreach ($rel in $trackedBrand) {
     }
 }
 
+if (Test-Path -LiteralPath 'glama.json') {
+    try {
+        $glama = Get-Content -LiteralPath 'glama.json' -Raw | ConvertFrom-Json
+        if ($glama.'$schema' -ne 'https://glama.ai/mcp/schemas/server.json') {
+            Write-Host "::error::glama.json debe declarar el esquema oficial https://glama.ai/mcp/schemas/server.json"
+            $failed = $true
+        }
+        if (-not ($glama.maintainers -contains 'LinkOfLight')) {
+            Write-Host "::error::glama.json debe incluir 'LinkOfLight' en maintainers."
+            $failed = $true
+        }
+    } catch {
+        Write-Host "::error::glama.json contiene JSON inválido: $($_.Exception.Message)"
+        $failed = $true
+    }
+}
+
+if (Test-Path -LiteralPath 'server.json') {
+    try {
+        $mcpServer = Get-Content -LiteralPath 'server.json' -Raw | ConvertFrom-Json
+        if ($mcpServer.'$schema' -notmatch '^https://static\.modelcontextprotocol\.io/schemas/\d{4}-\d{2}-\d{2}/server\.schema\.json$') {
+            Write-Host "::error::server.json debe declarar un esquema oficial de static.modelcontextprotocol.io."
+            $failed = $true
+        }
+        if ($mcpServer.name -ne 'io.github.LinkOfLight/wolfware-mail-bridge') {
+            Write-Host "::error::server.json debe preservar exactamente el namespace io.github.LinkOfLight/wolfware-mail-bridge."
+            $failed = $true
+        }
+        if ([string]::IsNullOrWhiteSpace($mcpServer.description) -or $mcpServer.description.Length -gt 100) {
+            Write-Host "::error::server.json description debe tener entre 1 y 100 caracteres (actual: $($mcpServer.description.Length))."
+            $failed = $true
+        }
+        if ($mcpServer.websiteUrl -notmatch '^https://') {
+            Write-Host "::error::server.json websiteUrl debe ser una URL HTTPS válida."
+            $failed = $true
+        }
+    } catch {
+        Write-Host "::error::server.json contiene JSON inválido: $($_.Exception.Message)"
+        $failed = $true
+    }
+}
+
 if ($failed) {
     exit 1
 }

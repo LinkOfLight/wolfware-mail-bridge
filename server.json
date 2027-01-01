@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LinkOfLight/wolfware-mail-bridge",
+  "title": "WolfWare Mail Bridge",
+  "description": "Native Windows 11 multi-account IMAP/SMTP MCP server: 24 tools, DPAPI, 0 MB cache & OAuth 2.1.",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/LinkOfLight/wolfware-mail-bridge/blob/main/docs/USER_GUIDE.md",
+  "repository": {
+    "url": "https://github.com/LinkOfLight/wolfware-mail-bridge",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/LinkOfLight/wolfware-mail-bridge/main/assets/brand/wolfware-mail-bridge-icon-256.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    },
+    {
+      "src": "https://raw.githubusercontent.com/LinkOfLight/wolfware-mail-bridge/main/assets/brand/wolfware-mail-bridge-icon-obsidian.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ]
+}

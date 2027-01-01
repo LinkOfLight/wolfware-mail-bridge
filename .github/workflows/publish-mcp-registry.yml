@@ -1,0 +1,123 @@
+name: Publish to Official MCP Registry
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate server.json only (skip publishing to registry.modelcontextprotocol.io)'
+        type: boolean
+        required: false
+        default: true
+      server_version:
+        description: 'Optional SemVer override (e.g. 1.0.0). Defaults to release tag or server.json version.'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-mcp-registry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate & Publish to Official MCP Registry
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.69
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download & Verify mcp-publisher (${{ env.MCP_PUBLISHER_VERSION }})
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          chmod +x mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Resolve Version & Validate server.json
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.server_version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          version=""
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            version="${INPUT_VERSION#v}"
+          elif [[ "${EVENT_NAME}" == "release" && -n "${RELEASE_TAG}" ]]; then
+            version="${RELEASE_TAG#v}"
+          else
+            version="$(jq -r '.version' server.json)"
+          fi
+
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid SemVer version resolved for server.json: ${version}"
+            exit 1
+          fi
+
+          jq --arg v "${version}" '.version = $v' server.json > server.tmp
+          mv server.tmp server.json
+
+          ./mcp-publisher validate
+
+          should_publish="true"
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" && "${INPUT_DRY_RUN}" == "true" ]]; then
+            should_publish="false"
+          fi
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "should_publish=${should_publish}" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate via GitHub OIDC & Publish to Official MCP Registry
+        if: steps.resolve.outputs.should_publish == 'true'
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing
+
+      - name: Write Workflow Summary
+        env:
+          RESOLVED_VERSION: ${{ steps.resolve.outputs.version }}
+          SHOULD_PUBLISH: ${{ steps.resolve.outputs.should_publish }}
+        run: |
+          {
+            echo "### Official MCP Registry"
+            echo ""
+            echo "- **Server:** \`io.github.LinkOfLight/wolfware-mail-bridge\`"
+            echo "- **Version:** \`${RESOLVED_VERSION}\`"
+            if [[ "${SHOULD_PUBLISH}" == "true" ]]; then
+              echo "- **Mode:** Published via GitHub OIDC (\`--skip-existing\`)"
+              echo "- **Verify API:** https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.LinkOfLight/wolfware-mail-bridge"
+            else
+              echo "- **Mode:** Dry run (\`mcp-publisher validate\` PASS; not published)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
